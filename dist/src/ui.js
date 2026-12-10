@@ -12,6 +12,7 @@ const resetDialog = get('confirm-reset');
 const showCompleted = get('show-completed');
 const layoutChoice = get('layout-choice');
 const trainingForm = get('training-form');
+const trainingControls = get('training-controls');
 const trainingTitle = get('training-title');
 const trainingDetail = get('training-detail');
 const trainingEstimate = get('estimate');
@@ -224,10 +225,19 @@ function renderLedger() {
     if (life.tools.length)
         get('skills').append(element('p', 'Tools this life: ' + life.tools.map(tool => tools[tool]).join(', ') + '.'));
 }
-function appendActionDetails(container, { assignment, detail, title }, inlineTraining) {
+function appendActionDetails(container, { assignment, detail, title }, footerControls) {
     const profile = offer(state, assignment);
     const completed = assignment.id !== 'travel' && isCompleted(state, assignment.id);
     const lasting = assignment.id !== 'travel' && lastingActivities.has(assignment.id);
+    if (footerControls && !profile.reason && assignment.id !== 'travel' && activities[assignment.id].kind === 'training') {
+        if (trainingId !== assignment.id)
+            configureTraining(assignment.id);
+        trainingForm.setAttribute('method', 'post');
+        container.append(element('p', detail), trainingForm);
+        footerControls.append(trainingControls);
+        updateEstimate();
+        return;
+    }
     const duration = profile.months === null ? 'Training' : monthsText(Math.ceil(profile.months));
     const cost = element('span', completed ? 'Completed' : duration + (profile.timber ? ' · ' + profile.timber + ' timber' : ''), 'cost');
     container.append(cost, element('p', detail));
@@ -245,14 +255,6 @@ function appendActionDetails(container, { assignment, detail, title }, inlineTra
         container.append(element('p', 'Gathering ' + monthsText(profile.gatheringMonths)
             + ' · Crafting ' + monthsText(profile.months - profile.gatheringMonths), 'cost'));
     }
-    if (inlineTraining && !profile.reason && assignment.id !== 'travel' && activities[assignment.id].kind === 'training') {
-        if (trainingId !== assignment.id)
-            configureTraining(assignment.id);
-        trainingForm.setAttribute('method', 'post');
-        container.append(trainingForm);
-        updateEstimate();
-        return;
-    }
     const running = profile.reason === 'An activity is running';
     const action = button(assignment.id === 'travel' ? 'Travel' : profile.months === null ? 'Choose training' : 'Begin', () => {
         if (assignment.id !== 'travel' && activities[assignment.id].kind === 'training') {
@@ -263,13 +265,13 @@ function appendActionDetails(container, { assignment, detail, title }, inlineTra
     });
     action.setAttribute('aria-label', action.textContent + ': ' + title);
     action.disabled = !!profile.reason;
-    if (!inlineTraining || !profile.reason)
-        container.append(action);
-    if (profile.reason && (!running || inlineTraining))
+    if (profile.reason && (!running || footerControls))
         container.append(element('p', profile.reason, 'condition'));
     if (!profile.reason && profile.months !== null && profile.months > budget - state.life.age) {
         container.append(element('p', 'Finishes after this life’s time runs out.', 'condition'));
     }
+    if (!footerControls || !profile.reason)
+        (footerControls ?? container).append(action);
 }
 function actionKey({ assignment }) {
     return assignment.id === 'travel' ? 'travel-' + assignment.destination : assignment.id;
@@ -288,7 +290,7 @@ function renderAction(view) {
             }
             selection = view;
             renderSelection();
-            footer.scrollTop = 0;
+            get('selected-details').scrollTop = 0;
             get('selected-title').focus({ preventScroll: true });
         });
         row.className = ['action-row', lasting && 'lasting', locked && 'locked'].filter(Boolean).join(' ');
@@ -303,7 +305,7 @@ function renderAction(view) {
     }
     const card = element('article', '', ['action-card', lasting && 'lasting', locked && 'locked'].filter(Boolean).join(' '));
     card.append(element('h4', title));
-    appendActionDetails(card, view, false);
+    appendActionDetails(card, view);
     return card;
 }
 function closeSelection(returnFocus = false) {
@@ -321,11 +323,13 @@ function renderSelection() {
         row.setAttribute('aria-expanded', String(id === key));
     footer.hidden = !selection;
     const details = get('selected-details');
+    const controls = get('selected-controls');
     details.replaceChildren();
+    controls.replaceChildren();
     if (!selection)
         return;
     get('selected-title').textContent = titleOf(selection.assignment);
-    appendActionDetails(details, selection, true);
+    appendActionDetails(details, selection, controls);
 }
 get('close-action').addEventListener('click', () => closeSelection(true));
 footer.addEventListener('keydown', event => {
@@ -494,6 +498,8 @@ function chooseTraining(id) {
     trainingForm.setAttribute('method', 'dialog');
     if (trainingForm.parentElement !== trainingDialog)
         trainingDialog.append(trainingForm);
+    if (trainingControls.parentElement !== trainingForm)
+        trainingForm.append(trainingControls);
     trainingDialog.returnValue = '';
     trainingDialog.showModal();
 }

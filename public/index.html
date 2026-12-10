@@ -20,8 +20,8 @@
             <label for="layout-choice">Layout</label>
             <select id="layout-choice">
               <option value="auto">Auto</option>
-              <option value="cards">Cards</option>
-              <option value="compact">Compact</option>
+              <option value="cards">Desktop</option>
+              <option value="compact">Mobile</option>
             </select>
             <label><input id="show-completed" type="checkbox"> Show completed actions</label>
           </div>
@@ -78,6 +78,7 @@
         <button id="close-action" class="quiet" type="button">Close</button>
       </div>
       <div id="selected-details"></div>
+      <div id="selected-controls"></div>
     </div>
   </footer>
   <dialog id="training" aria-labelledby="training-title">
@@ -87,10 +88,10 @@
       <label for="target">Target level</label>
       <input id="target" type="number" step="1" required>
       <p id="estimate" role="status"></p>
-      <div class="dialog-controls">
-        <button id="training-back" value="close" class="quiet" formnovalidate>Back</button>
-        <button value="continuous" formnovalidate>Train continuously</button>
-        <button value="target">Train to target</button>
+      <div id="training-controls" class="dialog-controls">
+        <button id="training-back" form="training-form" value="close" class="quiet" formnovalidate>Back</button>
+        <button form="training-form" value="continuous" formnovalidate>Train continuously</button>
+        <button form="training-form" value="target">Train to target</button>
       </div>
     </form>
   </dialog>
