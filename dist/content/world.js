@@ -153,3 +153,7 @@ export const milestones = [
         ] },
     { title: 'Discover the old ferry ledger', earned: { kind: 'flag', id: 'ferry' } },
 ];
+export const world = {
+    budget, skillCap, skillXPPerMonth, xpPerLevel, startingTown, victoryFlag, flags,
+    skills, tools, places, activities, projects, resources, routes,
+};

@@ -1,10 +1,13 @@
 import {activities, budget, endingDetail, endingTitle, inheritanceSummary, monthMs, places, resources, skillCap, skills, skillXPPerMonth, tools, xpPerLevel} from '../content/world.js';
 import type {ActivityId} from '../content/world.js';
-import {advanceMonth, cancel, endLife, isFinished, newGame, nextLife, offer, skillIds, skillLevel, start} from './game.js';
-import type {Assignment, GameState} from './game.js';
+import {game} from './playtest.js';
+import type {Assignment, GameState} from './playtest.js';
 import {loadGame, storeGame} from './save.js';
+import {createRuntime} from './runtime.js';
 import {actionGroups, actionView, achievementView, encounterView, locationDescription} from './views.js';
 import type {ActionView} from './views.js';
+
+const {advanceMonth, cancel, endLife, isFinished, newGame, nextLife, offer, skillIds, skillLevel, start} = game;
 
 const settingsKey = 'bloodlines-show-completed';
 const get = (id: string) => document.getElementById(id)!;
@@ -53,7 +56,6 @@ function load(): GameState {
     const {state:loaded,status} = loadGame(localStorage);
     if (status === 'loaded') get('save-status').textContent = 'Saved on this device';
     if (status === 'invalid') get('save-status').textContent = 'Previous save could not be loaded.';
-    if (status === 'imported') get('notice').textContent = 'Earlier founder progress has been carried into this world.';
     return loaded;
   } catch {
     get('save-status').textContent = 'Previous save could not be loaded.';
@@ -62,9 +64,10 @@ function load(): GameState {
 }
 
 let state = load();
-let paused = true;
-let anchor = performance.now();
-let carry = 0;
+const runtime = createRuntime(monthMs,() => {
+  const result = advanceMonth(state);
+  return {result,running:!!state.life.active};
+});
 let trainingId: ActivityId | null = null;
 
 showCompleted.addEventListener('change',() => {
@@ -169,9 +172,7 @@ function titleOf(assignment: Assignment) {
 function begin(assignment: Assignment) {
   if (!start(state,assignment)) return;
   closeSelection();
-  anchor = performance.now();
-  carry = 0;
-  paused = false;
+  runtime.start(performance.now());
   say('');
   save();
   render();
@@ -353,8 +354,7 @@ function renderScene() {
       for (const town of world.towns) {
         births.append(button('Begin life ' + (life.number + 1) + ' in ' + places[town].name,() => {
           if (!nextLife(state,town)) return;
-          paused = true;
-          carry = 0;
+          runtime.stop();
           say('You begin in ' + places[town].name + '.');
           save();
           render();
@@ -392,7 +392,8 @@ function renderActivity(now = performance.now()) {
     get('activity-detail').textContent = '';
   }
   if (!active) return;
-  const ratio = Math.min(1,(carry + (paused ? 0 : now - anchor)) / monthMs);
+  const {paused} = runtime;
+  const ratio = runtime.progress(now);
   get('activity-title').textContent = titleOf(active);
   get('pause').textContent = paused ? 'Resume' : 'Pause';
   get('cancel').textContent = active.months === null ? 'Stop training' : 'Cancel';
@@ -475,25 +476,22 @@ trainingDialog.addEventListener('close',() => {
 });
 
 function pauseActivity(now: number) {
-  if (!paused) carry += now - anchor;
-  paused = true;
+  runtime.pause(now);
   renderActivity(now);
 }
 
 get('pause').addEventListener('click',() => {
   if (!state.life.active) return;
   const now = performance.now();
-  if (paused) {
-    anchor = now;
-    paused = false;
+  if (runtime.paused) {
+    runtime.resume(now);
     renderActivity(now);
   } else pauseActivity(now);
 });
 
 get('cancel').addEventListener('click',() => {
   if (!cancel(state)) return;
-  paused = true;
-  carry = 0;
+  runtime.stop();
   say('Activity stopped. Time and XP already earned are kept.');
   save();
   render();
@@ -519,7 +517,7 @@ get('reset-world').addEventListener('click',() => {
 endDialog.addEventListener('close',() => {
   if (endDialog.returnValue !== 'end' || !endLife(state)) return;
   selectView(0);
-  carry = 0;
+  runtime.stop();
   say('');
   save();
   render();
@@ -530,7 +528,7 @@ resetDialog.addEventListener('close',() => {
   selectView(0);
   closeSelection();
   state = newGame();
-  carry = 0;
+  runtime.stop();
   say('A new life begins in Ashbrook.');
   save();
   render();
@@ -542,20 +540,14 @@ document.addEventListener('visibilitychange',() => {
 });
 
 setInterval(() => {
-  if (paused || !state.life.active) return;
+  if (runtime.paused || !state.life.active) return;
   const now = performance.now();
-  const elapsed = now - anchor + carry;
-  if (elapsed < monthMs) {
+  const update = runtime.update(now);
+  if (!update) {
     renderActivity(now);
     return;
   }
-  anchor = now;
-  carry = elapsed - monthMs;
-  const finished = advanceMonth(state);
-  if (!state.life.active) {
-    paused = true;
-    carry = 0;
-  }
+  const {result:finished} = update;
   if (finished) say(finished.message);
   save();
   if (finished || state.life.ended) {

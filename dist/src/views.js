@@ -1,5 +1,6 @@
-import { activities, milestones, places, skills } from '../content/world.js';
-import { encounterRounds, isCompleted, isLasting, meets, routesFrom, stageFor } from './game.js';
+import { activities, milestones, places, skills, world } from '../content/world.js';
+import { game } from './playtest.js';
+const { encounterRounds, isCompleted, isLasting, meets, routesFrom, stageFor } = game;
 export function actionView(state, assignment) {
     if (assignment.id === 'travel') {
         const place = places[assignment.destination];
@@ -28,8 +29,8 @@ export function actionGroups(state, showCompleted) {
     });
 }
 export function locationDescription(state) {
-    const here = places[state.life.place];
-    return ('descriptions' in here && here.descriptions.find(description => meets(state, description.when))?.text)
+    const here = world.places[state.life.place];
+    return here.descriptions?.find(description => meets(state, description.when))?.text
         || here.description;
 }
 export function achievementView(state) {

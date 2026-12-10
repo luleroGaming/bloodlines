@@ -1,3 +1,5 @@
+import type {Activity, Milestone, Project, Resource, Route, WorldDefinition} from '../src/rules.js';
+
 export const budget = 60;
 export const monthMs = 2000;
 export const skillXPPerMonth = 2;
@@ -56,46 +58,6 @@ export const endingTitle = 'The guild is founded';
 export const endingDetail = 'Your guild has a home in Dunmere.';
 export const inheritanceSummary = 'Completed bridge stages, lasting records, and visited towns carry forward. Resource surveys, skills, tools, coins, standing, and unfinished activities reset.';
 
-export type ActionGroup = 'main' | 'optional' | 'training';
-export type Counter = 'coins' | 'standing';
-export type Rule<Id extends string = ActivityId> = (
-  | {kind:'done'; id:Id}
-  | {kind:'flag'; id:Flag}
-  | {kind:'tool'; id:Tool}
-  | {kind:'project'; id:ProjectId; stages?:number}
-  | {kind:'skill'; skill:Skill; level:number}
-  | {kind:'counter'; counter:Counter; atLeast:number}
-  | {kind:'visited' | 'location'; place:Place}
-) & {not?:boolean};
-
-type Requirement<Id extends string> = Rule<Id> & {message:string};
-export type Effect =
-  | {kind:'counter'; counter:Counter; amount:number}
-  | {kind:'tool'; id:Tool}
-  | {kind:'flag'; id:Flag};
-
-type Material = {resource:ResourceId; amount:number};
-type Work = {months:number; speedPerLevel?:number; material?:Material};
-export type Activity<Id extends string = ActivityId> = {
-  place:Place; title:string; detail:string; skill:Skill; group?:ActionGroup;
-  requirements?:readonly Requirement<Id>[];
-  effects?:readonly Effect[];
-  completionMessage?:string;
-  once?:boolean;
-} & (
-  | {kind:'training'}
-  | ({kind:'work'; xp:number; shortTitle:string} & Work)
-  | {kind:'project'; xp:number; shortTitle:string; project:ProjectId; speedPerLevel:number}
-  | {kind:'encounter'; xp:number; shortTitle:string; encounter:Encounter<Id>}
-);
-
-export type Encounter<Id extends string = ActivityId> = {
-  opponent:string; characterHealth:number; opponentHealth:number;
-  strike:number; counter:number; trainedCounter:number;
-  bonuses:readonly {when:Rule<Id>; strike?:number; minimumLevel?:number; counter?:number}[];
-  advantageDetail:string; successMessage:string; failureMessage:string;
-};
-
 const projectDefinitions = {
   bridge:{
     stages:[
@@ -107,14 +69,17 @@ const projectDefinitions = {
   },
 } as const;
 export type ProjectId = keyof typeof projectDefinitions;
-type ProjectStage = Work & {title:string; shortTitle:string; level:number};
-export const projects: Record<ProjectId,{stages:readonly ProjectStage[]; doneMessage:string}> = projectDefinitions;
+export const projects: Record<ProjectId,Project<Keys>> = projectDefinitions;
 
 const resourceDefinitions = {
   timber:{label:'timber', rate:1, available:{kind:'done',id:'survey'}, bonus:{when:{kind:'tool',id:'axe'},factor:2},
     unavailable:'Survey the timber stand first'},
 } as const;
 export type ResourceId = keyof typeof resourceDefinitions;
+
+type DraftKeys = {
+  activity:string; place:Place; skill:Skill; tool:Tool; flag:Flag; project:ProjectId; resource:ResourceId;
+};
 
 const activityDefinitions = {
   woodwork:{place:'town', title:'Practice joinery', detail:'Woodworking speeds up repairs. The bridge supports require level '+projects.bridge.stages[1].level+'.', kind:'training', skill:'woodworking'},
@@ -174,27 +139,26 @@ const activityDefinitions = {
   found:{place:'city', title:'Found the guild', shortTitle:'Found guild', detail:'Register the charter and establish your headquarters.',
     kind:'work', months:3, skill:'stewardship', xp:4,
     requirements:[{kind:'done',id:'hall',message:'Reserve a hall first'}], effects:[{kind:'flag',id:'guild'}]},
-} as const satisfies Record<string,Activity<string>>;
+} as const satisfies Record<string,Activity<DraftKeys>>;
 
 export type ActivityId = keyof typeof activityDefinitions;
-export const activities: Record<ActivityId,Activity> = activityDefinitions;
-export const resources: Record<ResourceId,{label:string; rate:number; available:Rule; bonus?:{when:Rule;factor:number}; unavailable:string}> = resourceDefinitions;
+export type Keys = Omit<DraftKeys,'activity'> & {activity:ActivityId};
+export const activities: Record<ActivityId,Activity<Keys>> = activityDefinitions;
+export const resources: Record<ResourceId,Resource<Keys>> = resourceDefinitions;
 
-type Route = {between:readonly [Place,Place]; months:number; skill:Skill; xp:number; requirements?:readonly Requirement<ActivityId>[]};
-export const routes: readonly Route[] = [
+export const routes: readonly Route<Keys>[] = [
   {between:['town','woods'],months:3,skill:'athletics',xp:2},
   {between:['woods','river'],months:3,skill:'athletics',xp:2},
   {between:['river','city'],months:2,skill:'athletics',xp:2,
     requirements:[{kind:'project',id:'bridge',message:'Finish the bridge first'}]},
 ];
 
-type Milestone = {title:string; earned:Rule; hints?:readonly {when?:Rule; text:string}[]};
-export const milestones: readonly Milestone[] = [
+export const milestones: readonly Milestone<Keys>[] = [
   {title:'Drive off the wolf',earned:{kind:'flag',id:'wolfCleared'},hints:[
     {when:{kind:'done',id:'survey',not:true},text:'Survey timber in the Greywood on the way. Follow the wolf tracks, train Arms, or make a spear before facing the wolf.'},
     {text:'Follow the wolf tracks, train Arms, or make a spear before facing the wolf.'},
   ]},
-  ...projects.bridge.stages.map((stage,index): Milestone => ({
+  ...projects.bridge.stages.map((stage,index): Milestone<Keys> => ({
     title:stage.title,earned:{kind:'project',id:'bridge',stages:index+1},hints:[
       {when:{kind:'done',id:'survey',not:true},text:'Survey the timber stand in the Greywood this life.'},
       {when:{kind:'skill',skill:'woodworking',level:stage.level,not:true},text:'Train Woodworking to level '+stage.level+'.'},
@@ -214,3 +178,8 @@ export const milestones: readonly Milestone[] = [
   ]},
   {title:'Discover the old ferry ledger',earned:{kind:'flag',id:'ferry'}},
 ];
+
+export const world: WorldDefinition<Keys> = {
+  budget,skillCap,skillXPPerMonth,xpPerLevel,startingTown,victoryFlag,flags,
+  skills,tools,places,activities,projects,resources,routes,
+};
