@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { cp, mkdtemp, rename, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const dist = join(root, 'dist');
+const devBuild = process.argv[2] === '--dev';
+const dist = join(root, devBuild ? 'dist-dev' : 'dist');
 const staging = await mkdtemp(join(root, '.bloodlines-build-'));
 const output = join(staging, 'output');
 const previous = join(staging, 'previous');
@@ -19,6 +20,9 @@ try {
     stdio: 'inherit',
   });
   await cp(join(root, 'public'), output, { recursive: true });
+  if (devBuild) {
+    await writeFile(join(output, 'src', 'build-info.js'), 'export const devBuild = true;\n');
+  }
 
   try {
     await rename(dist, previous);

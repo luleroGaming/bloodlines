@@ -58,3 +58,5 @@ The playable slice uses typed definitions in `content/world.ts`. A place declare
 `src/rules.ts` defines the vocabulary for requirements, effects, and other game concepts. `src/game.ts` evaluates those rules against a supplied world definition, and `src/playtest.ts` binds the demo world. `src/runtime.ts` handles real elapsed time and invokes one simulation step at a time. `src/views.ts` projects the game into display data, and `src/ui.ts` handles browser events and rendering.
 
 `src/save.ts` reads and writes snapshots. The prototype loads valid saves from the current version. An unsupported version or invalid save opens a fresh world with a notice. Migration support can be revisited once players rely on their saves. Run `npm run build` to regenerate the browser files in `dist/`.
+
+Run `npm run build:dev` and serve `dist-dev/` over HTTP for local testing. Its Settings menu offers **100× game speed**, which advances one game month every 0.02 real seconds while enabled. The dev build saves its progress separately. GitHub Pages publishes the release files from `dist/`.

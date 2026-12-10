@@ -1,7 +1,8 @@
 ﻿import {game} from './playtest.js';
 import type {GameState} from './playtest.js';
+import {devBuild} from './build-info.js';
 
-const saveKey = 'bloodlines-river-crossing-v1';
+const saveKey = devBuild ? 'bloodlines-river-crossing-dev' : 'bloodlines-river-crossing-v1';
 
 export function loadGame(storage:Pick<Storage,'getItem'>) {
   const current = storage.getItem(saveKey);

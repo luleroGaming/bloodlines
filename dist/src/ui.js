@@ -2,6 +2,7 @@ import { activities, budget, endingDetail, endingTitle, inheritanceSummary, mont
 import { game } from './playtest.js';
 import { loadGame, storeGame } from './save.js';
 import { createRuntime } from './runtime.js';
+import { devBuild } from './build-info.js';
 import { actionGroups, actionView, achievementView, encounterView, locationDescription } from './views.js';
 const { advanceMonth, cancel, endLife, isFinished, newGame, nextLife, offer, skillIds, skillLevel, start } = game;
 const settingsKey = 'bloodlines-show-completed';
@@ -69,6 +70,26 @@ const runtime = createRuntime(monthMs, () => {
     return { result, running: !!state.life.active };
 });
 let trainingId = null;
+if (devBuild) {
+    const devOptions = get('dev-options');
+    const speedKey = 'bloodlines-dev-fast-clock';
+    const fast = element('input');
+    fast.type = 'checkbox';
+    fast.checked = readPreference(speedKey) === 'true';
+    const label = element('label');
+    label.append(fast, document.createTextNode(' 100× game speed'));
+    devOptions.append(label);
+    devOptions.hidden = false;
+    if (fast.checked)
+        runtime.setSpeed(100, performance.now());
+    fast.addEventListener('change', () => {
+        const now = performance.now();
+        runtime.setSpeed(fast.checked ? 100 : 1, now);
+        writePreference(speedKey, String(fast.checked));
+        renderStatus();
+        renderActivity(now);
+    });
+}
 showCompleted.addEventListener('change', () => {
     writePreference(settingsKey, String(showCompleted.checked));
     renderScene();
@@ -183,7 +204,7 @@ function renderStatus() {
     const fields = [
         ['Life', String(life.number)],
         ['Time left', monthsText(budget - life.age)],
-        ['Game speed', '1 mo / ' + monthMs / 1000 + ' s'],
+        ['Game speed', '1 mo / ' + monthMs / (1000 * runtime.speed) + ' s'],
         ['Coins', String(life.coins)],
         ['Standing', String(life.standing)],
     ];
