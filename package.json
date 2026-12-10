@@ -1,0 +1,11 @@
+{
+  "name": "bloodlines",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.5.4"
+  }
+}

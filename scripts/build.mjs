@@ -1,0 +1,34 @@
+import { execFileSync } from 'node:child_process';
+import { cp, mkdtemp, rename, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const dist = join(root, 'dist');
+const staging = await mkdtemp(join(root, '.bloodlines-build-'));
+const output = join(staging, 'output');
+const previous = join(staging, 'previous');
+const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+let hasPrevious = false;
+let published = false;
+
+try {
+  execFileSync(process.execPath, [tsc, '--project', 'tsconfig.json', '--outDir', output], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  await cp(join(root, 'public'), output, { recursive: true });
+
+  try {
+    await rename(dist, previous);
+    hasPrevious = true;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  await rename(output, dist);
+  published = true;
+} finally {
+  if (hasPrevious && !published) await rename(previous, dist);
+  await rm(staging, { recursive: true, force: true });
+}

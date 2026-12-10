@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e3d5">
+  <title>Bloodlines · The River Crossing</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./src/ui.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="shell mast-inner">
+      <h1>Bloodlines</h1>
+      <div class="world-controls">
+        <button id="end-life" class="quiet" type="button">End this life</button>
+        <details class="settings">
+          <summary>Settings</summary>
+          <div class="settings-menu">
+            <label for="layout-choice">Layout</label>
+            <select id="layout-choice">
+              <option value="auto">Auto</option>
+              <option value="cards">Cards</option>
+              <option value="compact">Compact</option>
+            </select>
+            <label><input id="show-completed" type="checkbox"> Show completed actions</label>
+          </div>
+        </details>
+        <button id="reset-world" class="quiet" type="button">Reset world</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="life-strip">
+      <dl id="status" class="status"></dl>
+      <p id="save-status" class="save-status" role="status"></p>
+    </div>
+    <section id="activity" class="activity" aria-labelledby="activity-title" hidden>
+      <div>
+        <h2 id="activity-title"></h2>
+        <p id="activity-detail"></p>
+        <progress id="activity-progress" aria-label="Activity progress"></progress>
+      </div>
+      <div class="activity-controls">
+        <button id="pause" type="button">Pause</button>
+        <button id="cancel" class="quiet" type="button">Cancel</button>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status"></p>
+    <div id="play-area" class="play-area">
+    <div class="layout">
+      <section id="scene" class="scene" aria-labelledby="scene-title" tabindex="-1">
+        <h2 id="scene-title"></h2>
+        <p id="scene-detail"></p>
+        <div id="options"></div>
+      </section>
+      <aside class="ledger" aria-label="Projects and character">
+        <details id="objectives-section" open>
+          <summary>Objectives</summary>
+          <div id="project"></div>
+        </details>
+        <details id="records-section" open>
+          <summary>World record</summary>
+          <ul id="records"></ul>
+        </details>
+        <details id="skills-section" open>
+          <summary>Skills</summary>
+          <div id="skills"></div>
+        </details>
+      </aside>
+    </div>
+    </div>
+  </main>
+  <footer id="action-footer" class="action-footer" aria-labelledby="selected-title" hidden>
+    <div class="shell footer-inner">
+      <div class="footer-heading">
+        <h2 id="selected-title" tabindex="-1"></h2>
+        <button id="close-action" class="quiet" type="button">Close</button>
+      </div>
+      <div id="selected-details"></div>
+    </div>
+  </footer>
+  <dialog id="training" aria-labelledby="training-title">
+    <form id="training-form" method="dialog">
+      <h2 id="training-title">Training</h2>
+      <p id="training-detail"></p>
+      <label for="target">Target level</label>
+      <input id="target" type="number" step="1" required>
+      <p id="estimate" role="status"></p>
+      <div class="dialog-controls">
+        <button id="training-back" value="close" class="quiet" formnovalidate>Back</button>
+        <button value="continuous" formnovalidate>Train continuously</button>
+        <button value="target">Train to target</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-end" aria-labelledby="end-title">
+    <form method="dialog">
+      <h2 id="end-title">End this life?</h2>
+      <p>Completed bridge stages, lasting records, and visited towns carry forward. Resource surveys, skills, tools, coins, standing, and unfinished activities reset.</p>
+      <div class="dialog-controls">
+        <button value="close" class="quiet" autofocus>Keep playing</button>
+        <button value="end">End this life</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-reset" aria-labelledby="reset-title">
+    <form method="dialog">
+      <h2 id="reset-title">Start a new world?</h2>
+      <p>This replaces your current bridge, character, and world record.</p>
+      <div class="dialog-controls">
+        <button value="close" class="quiet" autofocus>Keep this world</button>
+        <button value="reset">Start a new world</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
