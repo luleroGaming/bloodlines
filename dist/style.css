@@ -84,7 +84,7 @@ button:disabled { background: #eee9dd; border-color: #d3ccbd; color: #5e625a; cu
 .mast .settings-actions .quiet:hover { color: white; }
 main { padding-block: 1rem 2.5rem; }
 .life-strip { background: var(--paper); border: 1px solid var(--line); padding: .65rem 1rem; }
-.status { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr 1.5fr 1fr 1fr; gap: .5rem; }
+.status { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr 1fr 1fr; gap: .5rem; }
 .status dt, .save-status, .cost, .condition { font-size: .82rem; color: var(--muted); }
 .status dd { font-weight: 650; font-variant-numeric: tabular-nums; }
 .save-status:not(:empty) { padding-top: .35rem; }

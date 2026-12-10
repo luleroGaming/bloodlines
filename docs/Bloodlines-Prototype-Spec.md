@@ -25,7 +25,7 @@ Mill work pays eight coins, enough to buy an axe. An ash spear requires gatherin
 
 ## Timber, bridge, and combat
 
-Surveying the timber stand is a five-month activity. It unlocks a supply of one timber per month, doubled while the current character has an axe. Timber is represented by its supply rate. Each project gathers its own materials, then begins crafting. Gathering three timber takes three months at the base rate or one and a half months with the axe. Crafting starts when gathering ends, and the game applies completion on the next monthly tick. The survey and its supply reset at birth before the guild is founded. How the guild could preserve access to resource nodes is open.
+Surveying the timber stand is a five-month activity. It unlocks a supply of one timber per month, doubled while the current character has an axe. Timber is represented by its supply rate. Actions that use timber show the available rate alongside gathering and crafting times. Each project gathers its own materials, then begins crafting. Gathering three timber takes three months at the base rate or one and a half months with the axe. Crafting starts when gathering ends, and the game applies completion on the next monthly tick. The survey and its supply reset at birth before the guild is founded. How the guild could preserve access to resource nodes is open.
 
 | Bridge stage | Timber to gather | Base crafting months |
 | --- | ---: | ---: |

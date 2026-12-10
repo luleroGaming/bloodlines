@@ -181,12 +181,10 @@ function begin(assignment) {
 }
 function renderStatus() {
     const { life } = state;
-    const rate = timberRate(state);
     const fields = [
         ['Life', String(life.number)],
         ['Time left', monthsText(budget - life.age)],
         ['Game speed', '1 mo / ' + monthMs / 1000 + ' s'],
-        ['Timber supply', rate ? rate + ' timber/mo' : 'Undiscovered'],
         ['Coins', String(life.coins)],
         ['Standing', String(life.standing)],
     ];
@@ -280,6 +278,7 @@ function appendActionDetails(container, { assignment, detail, title }, footerCon
     container.append(element('p', skillDetail, 'cost'));
     if (profile.gatheringMonths && profile.months !== null) {
         container.append(element('p', 'Gathering ' + monthsText(profile.gatheringMonths)
+            + ' at ' + timberRate(state) + ' timber/mo'
             + ' · Crafting ' + monthsText(profile.months - profile.gatheringMonths), 'cost'));
     }
     const running = profile.reason === 'An activity is running';
