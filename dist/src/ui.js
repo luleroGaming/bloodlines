@@ -1,7 +1,7 @@
-import { activities, bridgeStages, budget, charterLevel, encounterHealth, exits, hallCost, lastingActivities, monthMs, places, skillCap, skills, skillXPPerMonth, standingRequired, tools, xpPerLevel } from '../content/world.js';
-import { advanceMonth, bridgeOpen, cancel, endLife, hasDiscovery, importFounderSave, isCompleted, newGame, nextLife, offer, restore, skillLevel, start, timberRate, wolfAdvantage, wolfExchange } from './game.js';
-const saveKey = 'bloodlines-river-crossing-v1';
-const legacyKey = 'bloodlines-founder-v1';
+import { activities, budget, endingDetail, endingTitle, inheritanceSummary, monthMs, places, resources, skillCap, skills, skillXPPerMonth, tools, xpPerLevel } from '../content/world.js';
+import { advanceMonth, cancel, endLife, isFinished, newGame, nextLife, offer, skillIds, skillLevel, start } from './game.js';
+import { loadGame, storeGame } from './save.js';
+import { actionGroups, actionView, achievementView, encounterView, locationDescription } from './views.js';
 const settingsKey = 'bloodlines-show-completed';
 const get = (id) => document.getElementById(id);
 const progress = get('activity-progress');
@@ -26,7 +26,6 @@ const views = [
     { tab: get('achievements-tab'), panel: get('achievements-panel') },
 ];
 let viewIndex = 0;
-const skillIds = Object.keys(skills);
 function readPreference(key) {
     try {
         return localStorage.getItem(key);
@@ -50,27 +49,19 @@ let layout;
 let selection = null;
 function load() {
     try {
-        const saved = localStorage.getItem(saveKey);
-        if (saved !== null) {
-            const current = restore(JSON.parse(saved));
-            if (current) {
-                get('save-status').textContent = 'Saved on this device';
-                return current;
-            }
+        const { state: loaded, status } = loadGame(localStorage);
+        if (status === 'loaded')
+            get('save-status').textContent = 'Saved on this device';
+        if (status === 'invalid')
             get('save-status').textContent = 'Previous save could not be loaded.';
-            return newGame();
-        }
-        const previous = localStorage.getItem(legacyKey);
-        const imported = previous === null ? null : importFounderSave(JSON.parse(previous));
-        if (imported) {
+        if (status === 'imported')
             get('notice').textContent = 'Earlier founder progress has been carried into this world.';
-            return imported;
-        }
+        return loaded;
     }
     catch {
         get('save-status').textContent = 'Previous save could not be loaded.';
+        return newGame();
     }
-    return newGame();
 }
 let state = load();
 let paused = true;
@@ -146,7 +137,7 @@ new ResizeObserver(() => {
 }).observe(footer);
 function save() {
     try {
-        localStorage.setItem(saveKey, JSON.stringify(state));
+        storeGame(localStorage, state);
         get('save-status').textContent = 'Saved on this device';
     }
     catch {
@@ -173,11 +164,8 @@ function monthsText(months) {
     return months + (months === 1 ? ' month' : ' months');
 }
 function titleOf(assignment) {
-    if (assignment.id === 'travel')
-        return 'Travel to ' + places[assignment.destination].name;
-    if (assignment.id === 'bridge')
-        return bridgeStages[state.world.bridge]?.name ?? activities.bridge.title;
-    return activities[assignment.id].title;
+    const { title } = actionView(state, assignment);
+    return assignment.id === 'travel' ? 'Travel to ' + title : title;
 }
 function begin(assignment) {
     if (!start(state, assignment))
@@ -205,41 +193,12 @@ function renderStatus() {
         field.append(element('dt', label), element('dd', value));
         return field;
     }));
-    get('end-life').hidden = life.ended || state.world.guild;
-}
-function achievements() {
-    const { world, life } = state;
-    const needsTimber = !hasDiscovery(state, 'timber');
-    return [
-        { title: 'Drive off the wolf', earned: world.wolfCleared,
-            hint: (needsTimber ? 'Survey timber in the Greywood on the way. ' : '')
-                + 'Follow the wolf tracks, train Arms, or make a spear before facing the wolf.' },
-        ...bridgeStages.map((stage, index) => ({
-            title: stage.name,
-            earned: index < world.bridge,
-            hint: needsTimber ? 'Survey the timber stand in the Greywood this life.'
-                : skillLevel(life.xp.woodworking) < stage.level ? 'Train Woodworking to level ' + stage.level + '.'
-                    : 'Go to the crossing and begin the bridge work.',
-        })),
-        { title: 'Reach Dunmere', earned: world.towns.includes('city'),
-            hint: 'Cross the repaired bridge. Dunmere becomes a choice for your next birthplace.' },
-        { title: 'Found the guild', earned: world.guild,
-            hint: life.place !== 'city' ? 'Travel to Dunmere to work on the charter.'
-                : life.done.includes('hall') ? 'Register the charter at the reserved hall.'
-                    : skillLevel(life.xp.stewardship) < charterLevel ? 'Study guild charters to reach Stewardship ' + charterLevel + '.'
-                        : life.standing < standingRequired || life.coins < hallCost
-                            ? 'Earn ' + standingRequired + ' standing and ' + hallCost + ' coins through repairs or the bridge report and paid work.'
-                            : 'Reserve a hall in Dunmere.' },
-    ];
+    get('end-life').hidden = life.ended || isFinished(state);
 }
 function renderProgressViews() {
-    const { world, life } = state;
-    const milestones = achievements();
-    const rows = milestones.filter(milestone => milestone.earned)
-        .map(milestone => element('li', milestone.title, 'earned'));
-    if (world.discoveries.includes('ferry'))
-        rows.push(element('li', 'Discover the old ferry ledger', 'earned'));
-    const next = milestones.find(milestone => !milestone.earned);
+    const { life } = state;
+    const { earned, next } = achievementView(state);
+    const rows = earned.map(title => element('li', title, 'earned'));
     if (next) {
         const row = element('li', '', 'next-achievement');
         row.append(element('strong', 'Next: ' + next.title), element('p', next.hint));
@@ -262,10 +221,8 @@ function renderProgressViews() {
     if (life.tools.length)
         get('skills').append(element('p', 'Tools this life: ' + life.tools.map(tool => tools[tool]).join(', ') + '.'));
 }
-function appendActionDetails(container, { assignment, detail, title }, footerControls) {
+function appendActionDetails(container, { assignment, detail, title, completed, lasting }, footerControls) {
     const profile = offer(state, assignment);
-    const completed = assignment.id !== 'travel' && isCompleted(state, assignment.id);
-    const lasting = assignment.id !== 'travel' && lastingActivities.has(assignment.id);
     if (footerControls && !profile.reason && assignment.id !== 'travel' && activities[assignment.id].kind === 'training') {
         if (trainingId !== assignment.id)
             configureTraining(assignment.id);
@@ -276,11 +233,13 @@ function appendActionDetails(container, { assignment, detail, title }, footerCon
         return;
     }
     const duration = profile.months === null ? 'Training' : monthsText(Math.ceil(profile.months));
-    const cost = element('span', completed ? 'Completed' : duration + (profile.timber ? ' · ' + profile.timber + ' timber' : ''), 'cost');
+    const material = profile.material;
+    const resource = material && resources[material.resource].label;
+    const cost = element('span', completed ? 'Completed' : duration + (material ? ' · ' + material.amount + ' ' + resource : ''), 'cost');
     container.append(cost, element('p', detail));
     if (lasting)
         container.append(element('p', 'Persists across lives', 'lasting-label'));
-    if (completed)
+    if (completed || !profile.skill)
         return;
     const skill = skills[profile.skill];
     const xpRoom = skillCap * xpPerLevel - state.life.xp[profile.skill];
@@ -290,10 +249,10 @@ function appendActionDetails(container, { assignment, detail, title }, footerCon
     container.append(element('p', skillDetail, 'cost'));
     if (profile.gatheringMonths && profile.months !== null) {
         container.append(element('p', 'Gathering ' + monthsText(profile.gatheringMonths)
-            + ' at ' + timberRate(state) + ' timber/mo'
+            + (material ? ' at ' + material.rate + ' ' + resource + '/mo' : '')
             + ' · Crafting ' + monthsText(profile.months - profile.gatheringMonths), 'cost'));
     }
-    const running = profile.reason === 'An activity is running';
+    const running = profile.status === 'busy';
     const action = button(assignment.id === 'travel' ? 'Travel' : profile.months === null ? 'Choose training' : 'Begin', () => {
         if (assignment.id !== 'travel' && activities[assignment.id].kind === 'training') {
             chooseTraining(assignment.id);
@@ -315,10 +274,8 @@ function actionKey({ assignment }) {
     return assignment.id === 'travel' ? 'travel-' + assignment.destination : assignment.id;
 }
 function renderAction(view) {
-    const { assignment, title, shortTitle } = view;
-    const lasting = assignment.id !== 'travel' && lastingActivities.has(assignment.id);
-    const { reason } = offer(state, assignment);
-    const locked = !!reason && reason !== 'An activity is running' && reason !== 'Completed';
+    const { assignment, title, shortTitle, lasting } = view;
+    const locked = offer(state, assignment).status === 'blocked';
     if (layout === 'compact') {
         const key = actionKey(view);
         const row = button(shortTitle, () => {
@@ -385,22 +342,21 @@ function addGroup(container, name, cards) {
 }
 function renderScene() {
     const { life, world } = state;
+    const finished = isFinished(state);
     const options = get('options');
     actionButtons.clear();
     visibleActions.clear();
     options.replaceChildren();
-    get('scene').classList.toggle('ending', life.ended || world.guild);
-    if (life.ended || world.guild) {
+    get('scene').classList.toggle('ending', life.ended || finished);
+    if (life.ended || finished) {
         closeSelection();
-        get('scene-title').textContent = world.guild ? 'The guild is founded' : 'Life ' + life.number + ' has ended';
-        get('scene-detail').textContent = world.guild ? 'Your guild has a home in Dunmere.'
+        get('scene-title').textContent = finished ? endingTitle : 'Life ' + life.number + ' has ended';
+        get('scene-detail').textContent = finished ? endingDetail
             : 'Begin a new life in a town you know.';
-        if (!world.guild) {
-            const facts = achievements().filter(milestone => milestone.earned).map(milestone => milestone.title);
-            if (world.discoveries.includes('ferry'))
-                facts.push('The old ferry ledger has been discovered.');
+        if (!finished) {
+            const facts = achievementView(state).earned;
             const list = element('ul', '', 'handoff');
-            for (const fact of facts.length ? facts : ['The crossing still needs someone to take the first step.'])
+            for (const fact of facts.length ? facts : ['No achievements yet.'])
                 list.append(element('li', fact));
             const births = element('div', '', 'birth-options');
             for (const town of world.towns) {
@@ -421,36 +377,10 @@ function renderScene() {
         return;
     }
     get('scene-title').textContent = places[life.place].name;
-    get('scene-detail').textContent = life.place === 'river' && (world.wolfCleared || bridgeOpen(state))
-        ? (bridgeOpen(state) ? 'The repaired bridge carries the road into Dunmere.' : 'The wolf is gone. You can work on the bridge.')
-        : places[life.place].description;
-    const local = Object.keys(activities).filter(id => activities[id].place === life.place);
-    const optional = ['mill', 'axe', 'spear', 'sharpen', 'tracks', 'ferry'];
-    const visible = local.filter(id => showCompleted.checked || !isCompleted(state, id));
-    const card = (id) => {
-        const activity = activities[id];
-        let detail = activity.detail;
-        if (id === 'bridge')
-            detail = 'Finish this stage so the next life can take up the work from here.';
-        if (id === 'wolf' && wolfAdvantage(state))
-            detail = 'You have an advantage. Clear the approach so bridge work can begin.';
-        const assignment = { id };
-        const shortTitle = id === 'bridge'
-            ? bridgeStages[world.bridge]?.shortTitle ?? activities.bridge.shortTitle
-            : activity.kind === 'training' ? skills[activity.skill] : activity.shortTitle;
-        return renderAction({ assignment, detail, title: titleOf(assignment), shortTitle });
-    };
-    const travel = exits[life.place].map(destination => {
-        const place = places[destination];
-        return renderAction({ assignment: { id: 'travel', destination }, detail: place.description, title: place.name, shortTitle: place.shortTitle });
-    });
-    if (life.place === 'town')
-        addGroup(options, 'Road to the crossing', travel);
-    addGroup(options, life.place === 'city' ? 'Guild charter' : 'Main objective', visible.filter(id => !optional.includes(id) && activities[id].kind !== 'training').map(card));
-    addGroup(options, life.place === 'town' ? 'Around town' : 'Explore', visible.filter(id => optional.includes(id)).map(card));
-    addGroup(options, 'Training', visible.filter(id => activities[id].kind === 'training').map(card));
-    if (life.place !== 'town')
-        addGroup(options, 'Travel', travel);
+    get('scene-detail').textContent = locationDescription(state);
+    for (const group of actionGroups(state, showCompleted.checked)) {
+        addGroup(options, group.name, group.actions.map(renderAction));
+    }
     if (selection) {
         const current = visibleActions.get(actionKey(selection));
         if (!current)
@@ -494,15 +424,15 @@ function renderActivity(now = performance.now()) {
     else {
         const elapsed = active.elapsed + ratio;
         const gathering = elapsed < active.gatheringMonths;
-        const phase = gathering ? 'Gathering timber' : active.gatheringMonths ? 'Crafting' : '';
+        const phase = gathering ? 'Gathering' : active.gatheringMonths ? 'Crafting' : '';
         progress.max = gathering ? active.gatheringMonths : active.months - active.gatheringMonths;
         progress.value = gathering ? elapsed : elapsed - active.gatheringMonths;
         progress.setAttribute('aria-label', phase ? phase + ' progress' : 'Activity progress');
         const goal = active.id !== 'travel' && active.target ? 'Level ' + active.target + ' · ' : '';
         const remaining = goal + (phase ? phase + ' · ' : '') + monthsText(Math.ceil(active.months - active.elapsed)) + ' left total';
-        const combat = active.id === 'wolf' ? wolfExchange(state, active.elapsed) : null;
-        get('activity-detail').textContent = (combat ? 'You ' + combat.character + '/' + encounterHealth.character
-            + ' HP · Wolf ' + combat.wolf + '/' + encounterHealth.wolf + ' HP' : remaining) + (paused ? ' · Paused' : '');
+        const combat = encounterView(state, active);
+        get('activity-detail').textContent = (combat ? 'You ' + combat.character + '/' + combat.characterMax
+            + ' HP · ' + combat.opponentName + ' ' + combat.opponent + '/' + combat.opponentMax + ' HP' : remaining) + (paused ? ' · Paused' : '');
     }
 }
 function render() {
@@ -653,11 +583,11 @@ setInterval(() => {
         say(finished.message);
     save();
     if (finished || state.life.ended) {
-        if (state.life.ended || state.world.guild)
+        if (state.life.ended || isFinished(state))
             selectView(0);
         render();
         if (viewIndex === 0) {
-            if (finished?.id === 'travel' || state.life.ended || state.world.guild)
+            if (finished?.id === 'travel' || state.life.ended || isFinished(state))
                 get('play-area').scrollTop = 0;
             if (!selection)
                 get('scene').focus({ preventScroll: layout === 'compact' });
@@ -669,6 +599,7 @@ setInterval(() => {
         renderProgressViews();
     }
 }, 60);
+get('inheritance-summary').textContent = inheritanceSummary;
 applyLayout();
 renderStatus();
 renderActivity();
