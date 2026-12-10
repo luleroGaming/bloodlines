@@ -175,13 +175,14 @@ function renderStatus() {
   get('end-life').hidden = life.ended || state.world.guild;
 }
 
-function records() {
+function achievements() {
   const {world} = state;
   const facts = [];
-  if (world.discoveries.includes('ferry')) facts.push('The ferry ledger records the families who once kept the crossing open.');
-  if (world.wolfCleared) facts.push('The wolf has left the worksite.');
-  if (world.towns.includes('city')) facts.push('Dunmere is available as a birthplace.');
-  if (world.guild) facts.push('The guild has a hall in Dunmere.');
+  if (world.discoveries.includes('ferry')) facts.push('Discovered the old ferry ledger.');
+  if (world.wolfCleared) facts.push('Drove off the wolf at the crossing.');
+  if (bridgeOpen(state)) facts.push('Reopened the bridge to Dunmere.');
+  if (world.towns.includes('city')) facts.push('Unlocked Dunmere as a birthplace.');
+  if (world.guild) facts.push('Founded the guild in Dunmere.');
   return facts;
 }
 
@@ -206,8 +207,8 @@ function renderLedger() {
       : life.done.includes('hall') ? 'Hall reserved. Register the charter.'
       : 'Reserve a hall with Stewardship ' + charterLevel + ', ' + standingRequired + ' standing and ' + hallCost + ' coins.'));
   }
-  const facts = records();
-  get('records').replaceChildren(...(facts.length ? facts : ['Lasting discoveries and accomplishments will appear here.']).map(fact => element('li',fact)));
+  const facts = achievements();
+  get('records').replaceChildren(...(facts.length ? facts : ['No achievements yet.']).map(fact => element('li',fact)));
   get('skills').replaceChildren(...skillIds.map(id => {
     const xp = life.xp[id];
     const row = element('div','', 'skill');
@@ -346,7 +347,7 @@ function renderScene() {
     get('scene-detail').textContent = world.guild ? 'Your guild has a home in Dunmere.'
       : 'Begin a new life in a town you know.';
     if (!world.guild) {
-      const facts = records();
+      const facts = achievements();
       if (world.bridge) facts.unshift(world.bridge + ' of ' + bridgeStages.length + ' bridge stages are complete.');
       const list = element('ul','', 'handoff');
       for (const fact of facts.length ? facts : ['The crossing still needs someone to take the first step.']) list.append(element('li',fact));
@@ -377,13 +378,14 @@ function renderScene() {
   const optional: ActivityId[] = ['mill','axe','spear','sharpen','tracks','ferry'];
   const visible = local.filter(id => showCompleted.checked || !isCompleted(state,id));
   const card = (id: ActivityId) => {
-    let detail: string = activities[id].detail;
+    const activity = activities[id];
+    let detail: string = activity.detail;
     if (id === 'bridge') detail = 'Finish this stage so the next life can take up the work from here.';
     if (id === 'wolf' && wolfAdvantage(state)) detail = 'You have an advantage. Clear the approach so bridge work can begin.';
     const assignment = {id};
     const shortTitle = id === 'bridge'
       ? bridgeStages[world.bridge]?.shortTitle ?? activities.bridge.shortTitle
-      : activities[id].shortTitle;
+      : activity.kind === 'training' ? skills[activity.skill] : activity.shortTitle;
     return renderAction({assignment,detail,title:titleOf(assignment),shortTitle});
   };
   const travel = exits[life.place].map(destination => {

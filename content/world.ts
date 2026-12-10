@@ -46,21 +46,21 @@ export const bridgeStages = [
   {name: 'Lay the deck', shortTitle: 'Lay deck', months: 14, timber: 6, level:1},
 ] as const;
 
-type Activity = {place: Place; title: string; shortTitle: string; detail: string; skill: Skill} & (
-  | {kind: 'work'; months: number; xp: number}
+type Activity = {place: Place; title: string; detail: string; skill: Skill} & (
+  | {kind: 'work'; months: number; xp: number; shortTitle: string}
   | {kind: 'training'}
-  | {kind: 'bridge' | 'encounter'; xp: number}
+  | {kind: 'bridge' | 'encounter'; xp: number; shortTitle: string}
 );
 
 export const activities = {
-  woodwork: {place:'town', title:'Practice joinery', shortTitle:'Joinery', detail:'Woodworking speeds up repairs. The bridge supports require level ' + bridgeStages[1].level + '.', kind:'training', skill:'woodworking'},
-  spar: {place:'town', title:'Drill with the watchkeeper', shortTitle:'Sparring', detail:'Arms training makes the wolf encounter safer.', kind:'training', skill:'arms'},
-  run: {place:'town', title:'Run the mill trail', shortTitle:'Trail run', detail:'Athletics shortens trips along the timber track.', kind:'training', skill:'athletics'},
-  orient: {place:'woods', title:'Practice reading the land', shortTitle:'Fieldcraft', detail:'Fieldcraft speeds up surveying, tracking, and exploration.', kind:'training', skill:'fieldcraft'},
-  charters: {place:'city', title:'Study guild charters', shortTitle:'Charters', detail:'Train Stewardship to qualify for the hall and speed up city business.', kind:'training', skill:'stewardship'},
-  yard: {place:'city', title:'Practice at the boatyard', shortTitle:'Boatyard', detail:'Train Woodworking on the boatyard’s practice joints.', kind:'training', skill:'woodworking'},
-  watch: {place:'city', title:'Drill with the city watch', shortTitle:'Watch drill', detail:'Train Arms with the Dunmere watch.', kind:'training', skill:'arms'},
-  steps: {place:'city', title:'Run the river stairs', shortTitle:'Stair run', detail:'Train Athletics on the steps down to the river.', kind:'training', skill:'athletics'},
+  woodwork: {place:'town', title:'Practice joinery', detail:'Woodworking speeds up repairs. The bridge supports require level ' + bridgeStages[1].level + '.', kind:'training', skill:'woodworking'},
+  spar: {place:'town', title:'Drill with the watchkeeper', detail:'Arms training makes the wolf encounter safer.', kind:'training', skill:'arms'},
+  run: {place:'town', title:'Run the mill trail', detail:'Athletics shortens trips along the timber track.', kind:'training', skill:'athletics'},
+  orient: {place:'woods', title:'Practice reading the land', detail:'Fieldcraft speeds up surveying, tracking, and exploration.', kind:'training', skill:'fieldcraft'},
+  charters: {place:'city', title:'Study guild charters', detail:'Train Stewardship to qualify for the hall and speed up city business.', kind:'training', skill:'stewardship'},
+  yard: {place:'city', title:'Practice at the boatyard', detail:'Train Woodworking on the boatyard’s practice joints.', kind:'training', skill:'woodworking'},
+  watch: {place:'city', title:'Drill with the city watch', detail:'Train Arms with the Dunmere watch.', kind:'training', skill:'arms'},
+  steps: {place:'city', title:'Run the river stairs', detail:'Train Athletics on the steps down to the river.', kind:'training', skill:'athletics'},
   mill: {place:'town', title:'Take a shift at the mill', shortTitle:'Mill shift', detail:'Earn ' + workshop.millPay + ' coins. Ask who used to maintain the bridge.', kind:'work', months:6, skill:'woodworking', xp:2},
   axe: {place:'town', title:'Buy a mill axe', shortTitle:'Buy axe', detail:'Spend ' + workshop.axePrice + ' coins. The axe doubles timber supply for this life.', kind:'work', months:3, skill:'stewardship', xp:2},
   spear: {place:'town', title:'Craft an ash spear', shortTitle:'Make spear', detail:'The spear helps in the wolf encounter and lasts for this life.', kind:'work', months:5, skill:'woodworking', xp:3},

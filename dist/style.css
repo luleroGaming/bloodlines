@@ -77,6 +77,7 @@ button:disabled { background: #eee9dd; border-color: #d3ccbd; color: #5e625a; cu
   border-radius: .25rem;
 }
 .settings-menu select { font: inherit; padding: .3rem; }
+.compact-label { display: none; }
 main { padding-block: 1rem 2.5rem; }
 .life-strip { background: var(--paper); border: 1px solid var(--line); padding: .65rem 1rem; }
 .status { display: grid; grid-template-columns: 1fr 1.25fr 1.5fr 1fr 1fr; gap: .5rem; }
@@ -148,6 +149,18 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
   overflow: hidden;
 }
 [data-layout="compact"] .shell { max-width: 48rem; }
+[data-layout="compact"] .mast-inner { align-items: center; gap: .4rem; }
+[data-layout="compact"] .mast h1 { font-size: clamp(1.35rem, 5vw, 2rem); }
+[data-layout="compact"] .world-controls { flex-wrap: nowrap; gap: .25rem; }
+[data-layout="compact"] .world-controls > button,
+[data-layout="compact"] .settings summary {
+  min-width: 44px;
+  padding-inline: .4rem;
+  font-size: .75rem;
+  white-space: nowrap;
+}
+[data-layout="compact"] .full-label { display: none; }
+[data-layout="compact"] .compact-label { display: inline; }
 [data-layout="compact"] main {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr);
@@ -176,7 +189,7 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 [data-layout="compact"] .scene { padding: .75rem; }
 [data-layout="compact"] .scene > h2 { margin-bottom: .65rem; }
 [data-layout="compact"] .scene:not(.ending) > p { display: none; }
-[data-layout="compact"] .cards { display: flex; flex-wrap: wrap; gap: .3rem; }
+[data-layout="compact"] .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
 [data-layout="compact"] .action-group + .action-group { margin-top: .75rem; }
 [data-layout="compact"] .activity {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -198,14 +211,15 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 [data-layout="compact"] .ledger > details { padding: .65rem .75rem; }
 [data-layout="compact"] .ledger summary { font: 650 .95rem/1.5 system-ui, sans-serif; }
 .action-row {
-  min-width: 44px;
-  max-width: 100%;
+  min-width: 0;
+  block-size: 48px;
   color: var(--ink);
   text-align: start;
   background: var(--paper);
   border-color: #d6cebc;
   padding: .35rem .55rem;
   font-size: .875rem;
+  line-height: 1.15;
 }
 .action-row.lasting { border-inline-start: 4px solid var(--gold); background: #f9edda; }
 .action-card.locked, .action-row.locked {
@@ -219,6 +233,7 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
   align-items: center;
   gap: .55rem;
 }
+.action-row.locked { gap: .3rem; }
 .action-card.locked h4::before, .action-row.locked::before {
   content: "";
   flex: 0 0 .8em;
@@ -255,9 +270,13 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
   .layout { grid-template-columns: 1fr; }
   .status { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .activity { grid-template-columns: 1fr; }
+  [data-layout="compact"] .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  [data-layout="compact"] .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 380px) {
-  .mast-inner { align-items: flex-start; }
-  .world-controls { justify-content: flex-end; }
-  .world-controls button { padding-inline: .5rem; }
+  [data-layout="cards"] .mast-inner { align-items: flex-start; }
+  [data-layout="cards"] .world-controls { justify-content: flex-end; }
+  [data-layout="cards"] .world-controls button { padding-inline: .5rem; }
 }
