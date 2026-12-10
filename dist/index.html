@@ -12,22 +12,22 @@
   <header class="mast">
     <div class="shell mast-inner">
       <h1>Bloodlines</h1>
-      <div class="world-controls">
-        <button id="end-life" class="quiet" type="button"><span class="full-label">End this life</span><span class="compact-label">End life</span></button>
-        <details class="settings">
-          <summary>Settings</summary>
-          <div class="settings-menu">
-            <label for="layout-choice">Layout</label>
-            <select id="layout-choice">
-              <option value="auto">Auto</option>
-              <option value="cards">Desktop</option>
-              <option value="compact">Mobile</option>
-            </select>
-            <label><input id="show-completed" type="checkbox"> Show completed actions</label>
+      <details id="settings-menu" class="settings">
+        <summary id="settings-toggle" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙︎</span></summary>
+        <div class="settings-menu">
+          <label for="layout-choice">Layout</label>
+          <select id="layout-choice">
+            <option value="auto">Auto</option>
+            <option value="cards">Desktop</option>
+            <option value="compact">Mobile</option>
+          </select>
+          <label><input id="show-completed" type="checkbox"> Show completed actions</label>
+          <div class="settings-actions">
+            <button id="end-life" class="quiet" type="button">End this life</button>
+            <button id="reset-world" class="quiet" type="button">Reset world</button>
           </div>
-        </details>
-        <button id="reset-world" class="quiet" type="button"><span class="full-label">Reset world</span><span class="compact-label">Reset</span></button>
-      </div>
+        </div>
+      </details>
     </div>
   </header>
   <main class="shell">

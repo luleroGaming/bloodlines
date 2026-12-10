@@ -49,19 +49,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid #a34a15; outline-
 [role="tabpanel"]:focus-visible { outline: 2px solid #a34a15; outline-offset: -2px; }
 button:disabled { background: #eee9dd; border-color: #d3ccbd; color: #5e625a; cursor: default; }
 .quiet { color: var(--forest-dark); background: transparent; border-color: #9da69b; }
-.mast .quiet { color: var(--panel); border-color: #82988e; }
-.mast .quiet:hover { background: var(--forest); }
-.mast .quiet:focus-visible { outline-color: #e3b986; }
-.world-controls, .activity-controls, .dialog-controls { display: flex; flex-wrap: wrap; gap: .55rem; }
+.activity-controls, .dialog-controls { display: flex; flex-wrap: wrap; gap: .55rem; }
 .settings { position: relative; }
 .settings summary {
-  display: list-item;
-  min-height: 44px;
-  padding: .48rem .8rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 1px solid #82988e;
   border-radius: .25rem;
   cursor: pointer;
+  list-style: none;
+  font: 1.5rem/1 "Segoe UI Symbol", system-ui, sans-serif;
 }
+.settings summary::-webkit-details-marker { display: none; }
 .settings summary:focus-visible { outline: 2px solid #e3b986; outline-offset: 3px; }
 .settings-menu {
   position: absolute;
@@ -78,7 +79,9 @@ button:disabled { background: #eee9dd; border-color: #d3ccbd; color: #5e625a; cu
   border-radius: .25rem;
 }
 .settings-menu select { font: inherit; padding: .3rem; }
-.compact-label { display: none; }
+.settings-actions { display: grid; gap: .35rem; padding-top: .45rem; border-top: 1px solid var(--line); }
+.mast .settings-actions .quiet { color: var(--forest-dark); border-color: var(--line); }
+.mast .settings-actions .quiet:hover { color: white; }
 main { padding-block: 1rem 2.5rem; }
 .life-strip { background: var(--paper); border: 1px solid var(--line); padding: .65rem 1rem; }
 .status { display: grid; grid-template-columns: 1fr 1.25fr 1.5fr 1fr 1fr; gap: .5rem; }
@@ -177,16 +180,6 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 [data-layout="compact"] .shell { max-width: 48rem; }
 [data-layout="compact"] .mast-inner { align-items: center; gap: .4rem; }
 [data-layout="compact"] .mast h1 { font-size: clamp(1.35rem, 5vw, 2rem); }
-[data-layout="compact"] .world-controls { flex-wrap: nowrap; gap: .25rem; }
-[data-layout="compact"] .world-controls > button,
-[data-layout="compact"] .settings summary {
-  min-width: 44px;
-  padding-inline: .4rem;
-  font-size: .75rem;
-  white-space: nowrap;
-}
-[data-layout="compact"] .full-label { display: none; }
-[data-layout="compact"] .compact-label { display: inline; }
 [data-layout="compact"] main {
   display: grid;
   grid-template-rows: auto auto auto auto minmax(0, 1fr);
@@ -337,9 +330,4 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 }
 @media (max-width: 420px) {
   [data-layout="compact"] .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 380px) {
-  [data-layout="cards"] .mast-inner { align-items: flex-start; }
-  [data-layout="cards"] .world-controls { justify-content: flex-end; }
-  [data-layout="cards"] .world-controls button { padding-inline: .5rem; }
 }

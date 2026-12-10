@@ -559,6 +559,8 @@ get('cancel').addEventListener('click',() => {
 });
 
 function openDialog(dialog: HTMLDialogElement) {
+  (get('settings-menu') as HTMLDetailsElement).open = false;
+  get('settings-toggle').focus({preventScroll:true});
   dialog.returnValue = '';
   dialog.showModal();
 }

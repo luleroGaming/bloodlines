@@ -582,6 +582,8 @@ get('cancel').addEventListener('click', () => {
         get('scene').focus();
 });
 function openDialog(dialog) {
+    get('settings-menu').open = false;
+    get('settings-toggle').focus({ preventScroll: true });
     dialog.returnValue = '';
     dialog.showModal();
 }
