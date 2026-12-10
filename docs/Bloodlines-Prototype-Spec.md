@@ -17,7 +17,7 @@ An ordinary trip along the timber track starts at three months. Each Athletics l
 
 ## Time, preparation, and activities
 
-A new life has 60 in-game months. One month takes two real seconds and passes only while an activity is running. Travel and actions share a single activity area. Pause preserves time already spent within the current session. Reload restores completed months and pauses the activity.
+A new life has 60 in-game months. The status strip shows game speed beside time left. One month takes two real seconds and passes only while an activity is running. Travel and actions share a single activity area. Pause preserves time already spent within the current session. Reload restores completed months and pauses the activity.
 
 Every completed action awards XP in the skill that affects its duration until that skill reaches its cap. This includes travel and a wolf encounter that ends in retreat. Woodworking covers making and repairing, Arms covers fighting, Athletics covers travel, Fieldcraft covers scouting and surveying, and Stewardship covers transactions and the charter. Training starts at two XP per month, increasing by one for every two levels already earned when the session begins, up to five when higher caps become available. Each level takes eight XP. All skills cap at level 3 in this prototype. Training can stop at a selected level or continue until it reaches the cap.
 

@@ -186,6 +186,7 @@ function renderStatus() {
   const fields = [
     ['Life',String(life.number)],
     ['Time left',monthsText(budget - life.age)],
+    ['Game speed','1 mo / ' + monthMs / 1000 + ' s'],
     ['Timber supply',rate ? rate + ' timber/mo' : 'Undiscovered'],
     ['Coins',String(life.coins)],
     ['Standing',String(life.standing)],
