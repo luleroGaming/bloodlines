@@ -17,6 +17,6 @@ Keep content in typed TypeScript files in `content/`. Keep timing, travel, inven
 
 The opening introduces a material source, a staged crafting project, and one combat encounter. Dedicated inventory, crafting, and combat views can grow from later slices. The prototype caps skills at level 3. As the map expands, test raising caps through opportunities that require visiting new regions so training in one town cannot replace engaging with the rest of the world. The unlock mechanism is open.
 
-When there are multiple regions to revisit, test increasing the local clock speed as the player spends time in a region. Show the effective rate in the status strip. How regional familiarity carries across lives is open.
+When there are multiple regions to revisit, test increasing the local clock speed as the player spends time in a region. Show the effective rate in Stats. How regional familiarity carries across lives is open.
 
 The first prototype carries progress on the river crossing across life boundaries and ends when the guild is founded. Faster relearning, a broader selection of legacies, and any prestige economy can be evaluated after that handoff has been played. The expanded founder arc can add lives by giving them worthwhile projects with dependencies across generations.

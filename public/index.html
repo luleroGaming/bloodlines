@@ -12,29 +12,34 @@
   <header class="mast">
     <div class="shell mast-inner">
       <h1>Bloodlines</h1>
-      <details id="settings-menu" class="settings">
-        <summary id="settings-toggle" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙︎</span></summary>
-        <div class="settings-menu">
-          <label for="layout-choice">Layout</label>
-          <select id="layout-choice">
-            <option value="auto">Auto</option>
-            <option value="cards">Desktop</option>
-            <option value="compact">Mobile</option>
-          </select>
-          <label><input id="show-completed" type="checkbox"> Show completed actions</label>
-          <div class="settings-actions">
-            <button id="end-life" class="quiet" type="button">End this life</button>
-            <button id="reset-world" class="quiet" type="button">Reset world</button>
+      <div class="header-tools">
+        <p id="save-status" class="save-status" role="status"></p>
+        <details id="stats-menu" class="header-control">
+          <summary aria-label="Stats" title="Stats"><span class="stats-icon" aria-hidden="true"></span></summary>
+          <div class="header-menu">
+            <dl id="status" class="status"></dl>
           </div>
-        </div>
-      </details>
+        </details>
+        <details id="settings-menu" class="header-control">
+          <summary id="settings-toggle" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙︎</span></summary>
+          <div class="header-menu settings-menu">
+            <label for="layout-choice">Layout</label>
+            <select id="layout-choice">
+              <option value="auto">Auto</option>
+              <option value="cards">Desktop</option>
+              <option value="compact">Mobile</option>
+            </select>
+            <label><input id="show-completed" type="checkbox"> Show completed actions</label>
+            <div class="settings-actions">
+              <button id="end-life" class="quiet" type="button">End this life</button>
+              <button id="reset-world" class="quiet" type="button">Reset world</button>
+            </div>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
   <main class="shell">
-    <div class="life-strip">
-      <dl id="status" class="status"></dl>
-      <p id="save-status" class="save-status" role="status"></p>
-    </div>
     <section id="activity" class="activity" aria-labelledby="activity-title" hidden>
       <div>
         <h2 id="activity-title"></h2>

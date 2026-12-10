@@ -13,6 +13,8 @@ const target = get('target') as HTMLInputElement;
 const endDialog = get('confirm-end') as HTMLDialogElement;
 const resetDialog = get('confirm-reset') as HTMLDialogElement;
 const showCompleted = get('show-completed') as HTMLInputElement;
+const statsMenu = get('stats-menu') as HTMLDetailsElement;
+const settingsMenu = get('settings-menu') as HTMLDetailsElement;
 const layoutChoice = get('layout-choice') as HTMLSelectElement;
 const trainingForm = get('training-form') as HTMLFormElement;
 const trainingControls = get('training-controls');
@@ -53,7 +55,10 @@ function load(): GameState {
     const saved = localStorage.getItem(saveKey);
     if (saved !== null) {
       const current = restore(JSON.parse(saved));
-      if (current) return current;
+      if (current) {
+        get('save-status').textContent = 'Saved on this device';
+        return current;
+      }
       get('save-status').textContent = 'Previous save could not be loaded.';
       return newGame();
     }
@@ -78,6 +83,13 @@ let trainingId: ActivityId | null = null;
 showCompleted.addEventListener('change',() => {
   writePreference(settingsKey,String(showCompleted.checked));
   renderScene();
+});
+
+statsMenu.addEventListener('toggle',() => {
+  if (statsMenu.open) settingsMenu.open = false;
+});
+settingsMenu.addEventListener('toggle',() => {
+  if (settingsMenu.open) statsMenu.open = false;
 });
 
 function applyLayout() {
@@ -559,7 +571,7 @@ get('cancel').addEventListener('click',() => {
 });
 
 function openDialog(dialog: HTMLDialogElement) {
-  (get('settings-menu') as HTMLDetailsElement).open = false;
+  settingsMenu.open = false;
   get('settings-toggle').focus({preventScroll:true});
   dialog.returnValue = '';
   dialog.showModal();
