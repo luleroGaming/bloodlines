@@ -47,24 +47,23 @@
       </div>
     </section>
     <p id="notice" class="notice" role="status"></p>
+    <div class="game-tabs" role="tablist" aria-label="Game views">
+      <button id="actions-tab" type="button" role="tab" aria-controls="scene" aria-selected="true">Actions</button>
+      <button id="skills-tab" type="button" role="tab" aria-controls="skills-panel" aria-selected="false" tabindex="-1">Skills</button>
+      <button id="achievements-tab" type="button" role="tab" aria-controls="achievements-panel" aria-selected="false" tabindex="-1">Achievements</button>
+    </div>
     <div id="play-area" class="play-area">
-    <div class="layout">
-      <section id="scene" class="scene" aria-labelledby="scene-title" tabindex="-1">
+      <section id="scene" class="scene" role="tabpanel" aria-labelledby="actions-tab" tabindex="0">
         <h2 id="scene-title"></h2>
         <p id="scene-detail"></p>
         <div id="options"></div>
       </section>
-      <aside class="ledger" aria-label="Achievements and character">
-        <details id="records-section" open>
-          <summary>Achievements</summary>
-          <ul id="records" class="achievement-list"></ul>
-        </details>
-        <details id="skills-section" open>
-          <summary>Skills</summary>
-          <div id="skills"></div>
-        </details>
-      </aside>
-    </div>
+      <section id="skills-panel" class="game-panel" role="tabpanel" aria-labelledby="skills-tab" tabindex="0" hidden>
+        <div id="skills"></div>
+      </section>
+      <section id="achievements-panel" class="game-panel" role="tabpanel" aria-labelledby="achievements-tab" tabindex="0" hidden>
+        <ul id="records" class="achievement-list"></ul>
+      </section>
     </div>
   </main>
   <footer id="action-footer" class="action-footer" aria-labelledby="selected-title" hidden>

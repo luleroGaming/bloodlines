@@ -45,7 +45,8 @@ button {
   cursor: pointer;
 }
 button:hover:not(:disabled) { background: var(--forest-dark); color: white; }
-button:focus-visible, input:focus-visible, #scene:focus-visible { outline: 2px solid #a34a15; outline-offset: 3px; }
+button:focus-visible, input:focus-visible { outline: 2px solid #a34a15; outline-offset: 3px; }
+[role="tabpanel"]:focus-visible { outline: 2px solid #a34a15; outline-offset: -2px; }
 button:disabled { background: #eee9dd; border-color: #d3ccbd; color: #5e625a; cursor: default; }
 .quiet { color: var(--forest-dark); background: transparent; border-color: #9da69b; }
 .mast .quiet { color: var(--panel); border-color: #82988e; }
@@ -97,8 +98,21 @@ main { padding-block: 1rem 2.5rem; }
 }
 .activity p { color: var(--muted); margin: .2rem 0 .45rem; }
 progress { display: block; width: 100%; height: .6rem; accent-color: var(--forest); }
-.layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(16rem,1fr); align-items: start; gap: 1rem; margin-top: 1rem; }
-.scene, .ledger > details {
+.game-tabs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .25rem;
+  width: min(100%, 28rem);
+  margin-block: .6rem .4rem;
+}
+.game-tabs button {
+  padding-inline: .3rem;
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--forest-dark);
+}
+.game-tabs button[aria-selected="true"] { background: var(--forest); color: white; }
+.scene, .game-panel {
   background: var(--panel);
   border: 1px solid var(--line);
   padding: clamp(.85rem, 3vw, 1.45rem);
@@ -126,16 +140,9 @@ progress { display: block; width: 100%; height: .6rem; accent-color: var(--fores
 .action-card .condition { color: #73401f; }
 .action-card.lasting { border-inline-start: 4px solid #a45a29; background: #f9edda; }
 .action-card .lasting-label { color: #73401f; font-weight: 650; }
-.ledger { display: grid; gap: .7rem; }
-.ledger summary {
-  font: 1.55rem/1.12 Georgia, serif;
-  cursor: pointer;
-}
-.ledger details[open] > summary { margin-bottom: .5rem; }
-.ledger summary:focus-visible { outline: 2px solid #a34a15; outline-offset: 3px; }
-.ledger p, .ledger li, .skill { font-size: .9rem; }
-.ledger ul, .handoff { padding-inline-start: 1.25rem; margin-block: .35rem .7rem; }
-.ledger .achievement-list { padding: 0; list-style: none; }
+.game-panel p, .game-panel li, .skill { font-size: .9rem; }
+.handoff { padding-inline-start: 1.25rem; margin-block: .35rem .7rem; }
+.achievement-list { margin: 0; padding: 0; list-style: none; }
 .achievement-list li { padding: .35rem .5rem; }
 .achievement-list .earned {
   color: var(--forest-dark);
@@ -182,7 +189,7 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 [data-layout="compact"] .compact-label { display: inline; }
 [data-layout="compact"] main {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
   min-height: 0;
   padding-block: .5rem 0;
 }
@@ -192,7 +199,11 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
   scrollbar-gutter: stable;
   padding-bottom: calc(1rem + var(--action-footer-height, 0px));
 }
-[data-layout="compact"] .layout { grid-template-columns: 1fr; gap: .6rem; margin-top: .25rem; }
+[data-layout="compact"] .game-tabs {
+  width: 100%;
+  margin-block: .2rem .35rem;
+  font-size: .85rem;
+}
 [data-layout="compact"] .save-status { min-height: 1.25em; padding-top: 0; }
 [data-layout="compact"] .notice {
   display: -webkit-box;
@@ -205,7 +216,7 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
   margin: .2rem 0 0;
   padding: .15rem .5rem;
 }
-[data-layout="compact"] .scene { padding: .75rem; }
+[data-layout="compact"] :is(.scene, .game-panel) { padding: .75rem; }
 [data-layout="compact"] .scene > h2 { margin-bottom: .65rem; }
 [data-layout="compact"] .scene:not(.ending) > p { display: none; }
 [data-layout="compact"] .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
@@ -227,8 +238,6 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 [data-layout="compact"] .activity-controls { flex-wrap: nowrap; gap: .25rem; }
 [data-layout="compact"] .activity-controls button { padding-inline: .5rem; font-size: .8rem; }
 [data-layout="compact"] .activity.idle :is(progress, .activity-controls) { visibility: hidden; }
-[data-layout="compact"] .ledger > details { padding: .65rem .75rem; }
-[data-layout="compact"] .ledger summary { font: 650 .95rem/1.5 system-ui, sans-serif; }
 .action-row {
   min-width: 0;
   block-size: 48px;
@@ -322,7 +331,6 @@ dialog input, #training-form input { max-width: 8rem; padding: .4rem; border: 1p
 #selected-controls button { padding: .35rem; font-size: .875rem; }
 @media (max-width: 760px) {
   .shell { width: min(100% - 1.25rem, 48rem); }
-  .layout { grid-template-columns: 1fr; }
   .status { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .activity { grid-template-columns: 1fr; }
   [data-layout="compact"] .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }

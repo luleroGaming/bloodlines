@@ -21,8 +21,12 @@ const trainingDetail = get('training-detail');
 const trainingEstimate = get('estimate');
 const footer = get('action-footer');
 const narrowScreen = matchMedia('(max-width: 760px)');
-const ledgerSections = ['records-section','skills-section']
-  .map(id => get(id) as HTMLDetailsElement);
+const views = [
+  {tab:get('actions-tab'),panel:get('scene')},
+  {tab:get('skills-tab'),panel:get('skills-panel')},
+  {tab:get('achievements-tab'),panel:get('achievements-panel')},
+];
+let viewIndex = 0;
 const skillIds = Object.keys(skills) as Skill[];
 type Assignment = Parameters<typeof start>[1];
 type Layout = 'cards' | 'compact';
@@ -39,11 +43,6 @@ function writePreference(key: string, value: string) {
 const savedLayout = readPreference('bloodlines-layout');
 layoutChoice.value = savedLayout === 'cards' || savedLayout === 'compact' ? savedLayout : 'auto';
 showCompleted.checked = readPreference(settingsKey) === 'true';
-const ledgerOpen = {
-  cards: ledgerSections.map(section => readPreference('bloodlines-cards-' + section.id) !== 'false'),
-  compact: ledgerSections.map(section =>
-    (readPreference('bloodlines-compact-' + section.id) ?? String(section.id === 'records-section')) === 'true'),
-};
 const actionButtons = new Map<string, HTMLButtonElement>();
 const visibleActions = new Map<string, ActionView>();
 let layout: Layout;
@@ -87,7 +86,6 @@ function applyLayout() {
   if (next === layout) return;
   layout = next;
   document.body.dataset.layout = layout;
-  ledgerSections.forEach((section,index) => { section.open = ledgerOpen[layout][index]; });
   const footerHadFocus = footer.contains(document.activeElement);
   if (layout === 'cards') closeSelection();
   renderScene();
@@ -100,11 +98,34 @@ layoutChoice.addEventListener('change',() => {
   applyLayout();
 });
 narrowScreen.addEventListener('change',applyLayout);
-ledgerSections.forEach((section,index) => section.addEventListener('toggle',() => {
-  if (ledgerOpen[layout][index] === section.open) return;
-  ledgerOpen[layout][index] = section.open;
-  writePreference('bloodlines-' + layout + '-' + section.id,String(section.open));
-}));
+
+function selectView(next: number) {
+  if (viewIndex === next) return;
+  closeSelection();
+  viewIndex = next;
+  views.forEach(({tab,panel},index) => {
+    const active = index === viewIndex;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex = active ? 0 : -1;
+    panel.hidden = !active;
+  });
+  get('play-area').scrollTop = 0;
+}
+
+views.forEach(({tab},index) => {
+  tab.addEventListener('click',() => selectView(index));
+  tab.addEventListener('keydown',event => {
+    let next;
+    if (event.key === 'ArrowLeft') next = (index + views.length - 1) % views.length;
+    else if (event.key === 'ArrowRight') next = (index + 1) % views.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = views.length - 1;
+    else return;
+    event.preventDefault();
+    selectView(next);
+    views[next].tab.focus();
+  });
+});
 
 new ResizeObserver(() => {
   document.body.style.setProperty('--action-footer-height',footer.hidden ? '0px' : footer.offsetHeight + 'px');
@@ -203,7 +224,7 @@ function achievements() {
   ];
 }
 
-function renderLedger() {
+function renderProgressViews() {
   const {world,life} = state;
   const milestones = achievements();
   const rows = milestones.filter(milestone => milestone.earned)
@@ -462,7 +483,7 @@ function render() {
   renderStatus();
   renderActivity();
   renderScene();
-  renderLedger();
+  renderProgressViews();
 }
 
 function updateEstimate() {
@@ -534,7 +555,7 @@ get('cancel').addEventListener('click',() => {
   say('Activity stopped. Time and XP already earned are kept.');
   save();
   render();
-  if (!selection) get('scene').focus();
+  if (!selection && viewIndex === 0) get('scene').focus();
 });
 
 function openDialog(dialog: HTMLDialogElement) {
@@ -553,6 +574,7 @@ get('reset-world').addEventListener('click',() => {
 
 endDialog.addEventListener('close',() => {
   if (endDialog.returnValue !== 'end' || !endLife(state)) return;
+  selectView(0);
   carry = 0;
   say('');
   save();
@@ -561,6 +583,7 @@ endDialog.addEventListener('close',() => {
 });
 resetDialog.addEventListener('close',() => {
   if (resetDialog.returnValue !== 'reset') return;
+  selectView(0);
   closeSelection();
   state = newGame();
   carry = 0;
@@ -592,17 +615,20 @@ setInterval(() => {
   if (finished) say(finished.message);
   save();
   if (finished || state.life.ended) {
+    if (state.life.ended || state.world.guild) selectView(0);
     render();
-    if (finished?.id === 'travel' || state.life.ended || state.world.guild) get('play-area').scrollTop = 0;
-    if (!selection) get('scene').focus({preventScroll:layout === 'compact'});
+    if (viewIndex === 0) {
+      if (finished?.id === 'travel' || state.life.ended || state.world.guild) get('play-area').scrollTop = 0;
+      if (!selection) get('scene').focus({preventScroll:layout === 'compact'});
+    }
   } else {
     renderStatus();
     renderActivity();
-    renderLedger();
+    renderProgressViews();
   }
 }, 60);
 
 applyLayout();
 renderStatus();
 renderActivity();
-renderLedger();
+renderProgressViews();
