@@ -18,7 +18,7 @@ const trainingDetail = get('training-detail');
 const trainingEstimate = get('estimate');
 const footer = get('action-footer');
 const narrowScreen = matchMedia('(max-width: 760px)');
-const ledgerSections = ['objectives-section', 'records-section', 'skills-section']
+const ledgerSections = ['records-section', 'skills-section']
     .map(id => get(id));
 const skillIds = Object.keys(skills);
 function readPreference(key) {
@@ -40,7 +40,7 @@ layoutChoice.value = savedLayout === 'cards' || savedLayout === 'compact' ? save
 showCompleted.checked = readPreference(settingsKey) === 'true';
 const ledgerOpen = {
     cards: ledgerSections.map(section => readPreference('bloodlines-cards-' + section.id) !== 'false'),
-    compact: ledgerSections.map(section => readPreference('bloodlines-compact-' + section.id) === 'true'),
+    compact: ledgerSections.map(section => (readPreference('bloodlines-compact-' + section.id) ?? String(section.id === 'records-section')) === 'true'),
 };
 const actionButtons = new Map();
 const visibleActions = new Map();
@@ -172,43 +172,44 @@ function renderStatus() {
     get('end-life').hidden = life.ended || state.world.guild;
 }
 function achievements() {
-    const { world } = state;
-    const facts = [];
-    if (world.discoveries.includes('ferry'))
-        facts.push('Discovered the old ferry ledger.');
-    if (world.wolfCleared)
-        facts.push('Drove off the wolf at the crossing.');
-    if (bridgeOpen(state))
-        facts.push('Reopened the bridge to Dunmere.');
-    if (world.towns.includes('city'))
-        facts.push('Unlocked Dunmere as a birthplace.');
-    if (world.guild)
-        facts.push('Founded the guild in Dunmere.');
-    return facts;
+    const { world, life } = state;
+    const needsTimber = !hasDiscovery(state, 'timber');
+    return [
+        { title: 'Drive off the wolf', earned: world.wolfCleared,
+            hint: (needsTimber ? 'Survey timber in the Greywood on the way. ' : '')
+                + 'Follow the wolf tracks, train Arms, or make a spear before facing the wolf.' },
+        ...bridgeStages.map((stage, index) => ({
+            title: stage.name,
+            earned: index < world.bridge,
+            hint: needsTimber ? 'Survey the timber stand in the Greywood this life.'
+                : skillLevel(life.xp.woodworking) < stage.level ? 'Train Woodworking to level ' + stage.level + '.'
+                    : 'Go to the crossing and begin the bridge work.',
+        })),
+        { title: 'Reach Dunmere', earned: world.towns.includes('city'),
+            hint: 'Cross the repaired bridge. Dunmere becomes a choice for your next birthplace.' },
+        { title: 'Found the guild', earned: world.guild,
+            hint: life.place !== 'city' ? 'Travel to Dunmere to work on the charter.'
+                : life.done.includes('hall') ? 'Register the charter at the reserved hall.'
+                    : skillLevel(life.xp.stewardship) < charterLevel ? 'Study guild charters to reach Stewardship ' + charterLevel + '.'
+                        : life.standing < standingRequired || life.coins < hallCost
+                            ? 'Earn ' + standingRequired + ' standing and ' + hallCost + ' coins through repairs or the bridge report and paid work.'
+                            : 'Reserve a hall in Dunmere.' },
+    ];
 }
 function renderLedger() {
     const { world, life } = state;
-    const steps = element('ol', '', 'project-steps');
-    for (const [index, stage] of bridgeStages.entries()) {
-        const done = index < world.bridge;
-        const step = element('li', '', done ? 'done' : index === world.bridge ? 'current' : '');
-        const requirement = stage.level ? ' · Woodworking ' + stage.level : '';
-        step.append(element('strong', stage.name), element('span', done ? 'Complete' : stage.timber + ' timber' + requirement));
-        steps.append(step);
+    const milestones = achievements();
+    const rows = milestones.filter(milestone => milestone.earned)
+        .map(milestone => element('li', milestone.title, 'earned'));
+    if (world.discoveries.includes('ferry'))
+        rows.push(element('li', 'Discover the old ferry ledger', 'earned'));
+    const next = milestones.find(milestone => !milestone.earned);
+    if (next) {
+        const row = element('li', '', 'next-achievement');
+        row.append(element('strong', 'Next: ' + next.title), element('p', next.hint));
+        rows.push(row);
     }
-    const route = bridgeOpen(state) ? 'Open to Dunmere.'
-        : !hasDiscovery(state, 'timber') ? 'Survey the timber stand in the Greywood to start supply.'
-            : !world.wolfCleared ? 'Clear the wolf before working on the bridge.'
-                : 'Each stage gathers timber before construction. Completed stages carry forward.';
-    const project = get('project');
-    project.replaceChildren(element('p', route), steps);
-    if (life.place === 'city' || world.guild) {
-        project.append(element('h3', 'Guild charter'), element('p', world.guild ? 'The guild is founded.'
-            : life.done.includes('hall') ? 'Hall reserved. Register the charter.'
-                : 'Reserve a hall with Stewardship ' + charterLevel + ', ' + standingRequired + ' standing and ' + hallCost + ' coins.'));
-    }
-    const facts = achievements();
-    get('records').replaceChildren(...(facts.length ? facts : ['No achievements yet.']).map(fact => element('li', fact)));
+    get('records').replaceChildren(...rows);
     get('skills').replaceChildren(...skillIds.map(id => {
         const xp = life.xp[id];
         const row = element('div', '', 'skill');
@@ -358,9 +359,9 @@ function renderScene() {
         get('scene-detail').textContent = world.guild ? 'Your guild has a home in Dunmere.'
             : 'Begin a new life in a town you know.';
         if (!world.guild) {
-            const facts = achievements();
-            if (world.bridge)
-                facts.unshift(world.bridge + ' of ' + bridgeStages.length + ' bridge stages are complete.');
+            const facts = achievements().filter(milestone => milestone.earned).map(milestone => milestone.title);
+            if (world.discoveries.includes('ferry'))
+                facts.push('The old ferry ledger has been discovered.');
             const list = element('ul', '', 'handoff');
             for (const fact of facts.length ? facts : ['The crossing still needs someone to take the first step.'])
                 list.append(element('li', fact));
