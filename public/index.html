@@ -1,119 +1,55 @@
-<!doctype html>
-<html lang="en">
+﻿<!doctype html>
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e9e3d5">
-  <title>Bloodlines · The River Crossing</title>
+  <meta name="theme-color" content="#19392f">
+  <title>Bloodlines · Content 1</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./src/ui.js"></script>
+  <link rel="stylesheet" href="./village.css">
+  <script type="module" src="./src/village/ui.js"></script>
 </head>
-<body>
+<body class="village">
   <header class="mast">
     <div class="shell mast-inner">
       <h1>Bloodlines</h1>
-      <div class="header-tools">
-        <p id="save-status" class="save-status" role="status"></p>
-        <details id="stats-menu" class="header-control">
-          <summary aria-label="Stats" title="Stats"><span class="stats-icon" aria-hidden="true"></span></summary>
-          <div class="header-menu">
-            <dl id="status" class="status"></dl>
-          </div>
-        </details>
-        <details id="settings-menu" class="header-control">
-          <summary id="settings-toggle" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙︎</span></summary>
-          <div class="header-menu settings-menu">
-            <label for="layout-choice">Layout</label>
-            <select id="layout-choice">
-              <option value="auto">Auto</option>
-              <option value="cards">Desktop</option>
-              <option value="compact">Mobile</option>
-            </select>
-            <label><input id="show-completed" type="checkbox"> Show completed actions</label>
-          <div id="dev-options" hidden></div>
-            <div class="settings-actions">
-              <button id="end-life" class="quiet" type="button">End this life</button>
-              <button id="reset-world" class="quiet" type="button">Reset world</button>
-            </div>
-          </div>
-        </details>
-      </div>
+      <details class="header-control village-settings">
+        <summary aria-label="Réglages">⚙︎</summary>
+        <div class="header-menu">
+          <label id="dev-speed" hidden><input id="fast" type="checkbox"> Vitesse ×100</label>
+          <button type="button" class="quiet" id="reset">Réinitialiser</button>
+        </div>
+      </details>
     </div>
   </header>
-  <main class="shell">
-    <section id="activity" class="activity" aria-labelledby="activity-title" hidden>
-      <div>
-        <h2 id="activity-title"></h2>
-        <p id="activity-detail"></p>
-        <progress id="activity-progress" aria-label="Activity progress"></progress>
-      </div>
+  <main class="shell village-main">
+    <div class="village-hud" id="hud"></div>
+    <section class="activity" id="routine" aria-label="Routine">
+      <div><strong id="active-title">À l’arrêt</strong><p id="active-detail"></p>
+        <progress id="active-progress" aria-label="Progression de l’activité" hidden></progress></div>
       <div class="activity-controls">
-        <button id="pause" type="button">Pause</button>
-        <button id="cancel" class="quiet" type="button">Cancel</button>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" class="quiet" id="stop">Arrêter</button>
       </div>
     </section>
     <p id="notice" class="notice" role="status"></p>
-    <div class="game-tabs" role="tablist" aria-label="Game views">
-      <button id="actions-tab" type="button" role="tab" aria-controls="scene" aria-selected="true">Actions</button>
-      <button id="skills-tab" type="button" role="tab" aria-controls="skills-panel" aria-selected="false" tabindex="-1">Skills</button>
-      <button id="achievements-tab" type="button" role="tab" aria-controls="achievements-panel" aria-selected="false" tabindex="-1">Achievements</button>
-    </div>
-    <div id="play-area" class="play-area">
-      <section id="scene" class="scene" role="tabpanel" aria-labelledby="actions-tab" tabindex="0">
-        <h2 id="scene-title"></h2>
-        <p id="scene-detail"></p>
-        <div id="options"></div>
-      </section>
-      <section id="skills-panel" class="game-panel" role="tabpanel" aria-labelledby="skills-tab" tabindex="0" hidden>
-        <div id="skills"></div>
-      </section>
-      <section id="achievements-panel" class="game-panel" role="tabpanel" aria-labelledby="achievements-tab" tabindex="0" hidden>
-        <ul id="records" class="achievement-list"></ul>
-      </section>
-    </div>
+    <nav id="tabs" aria-label="Vues">
+      <button type="button" data-tab="town">Village</button>
+      <button type="button" data-tab="training">Activités</button>
+      <button type="button" data-tab="territory">Territoire</button>
+      <button type="button" data-tab="person">Héros</button>
+    </nav>
+    <section id="screen" class="scene" aria-label="Contenu"></section>
   </main>
-  <footer id="action-footer" class="action-footer" aria-labelledby="selected-title" hidden>
-    <div class="shell footer-inner">
-      <div class="footer-heading">
-        <h2 id="selected-title" tabindex="-1"></h2>
-        <button id="close-action" class="quiet" type="button">Close</button>
-      </div>
-      <div id="selected-details"></div>
-      <div id="selected-controls"></div>
-    </div>
-  </footer>
-  <dialog id="training" aria-labelledby="training-title">
-    <form id="training-form" method="dialog">
-      <h2 id="training-title">Training</h2>
-      <p id="training-detail"></p>
-      <label for="target">Target level</label>
-      <input id="target" type="number" step="1" required>
-      <p id="estimate" role="status"></p>
-      <div id="training-controls" class="dialog-controls">
-        <button id="training-back" form="training-form" value="close" class="quiet" formnovalidate>Back</button>
-        <button form="training-form" value="continuous" formnovalidate>Train continuously</button>
-        <button form="training-form" value="target">Train to target</button>
-      </div>
-    </form>
+  <dialog id="action-dialog" aria-labelledby="action-title">
+    <h2 id="action-title"></h2>
+    <div id="action-details"></div>
+    <form method="dialog" class="dialog-controls"><button type="submit" class="quiet">Fermer</button></form>
   </dialog>
-  <dialog id="confirm-end" aria-labelledby="end-title">
+  <dialog id="reset-dialog">
     <form method="dialog">
-      <h2 id="end-title">End this life?</h2>
-      <p id="inheritance-summary"></p>
-      <div class="dialog-controls">
-        <button value="close" class="quiet" autofocus>Keep playing</button>
-        <button value="end">End this life</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="confirm-reset" aria-labelledby="reset-title">
-    <form method="dialog">
-      <h2 id="reset-title">Start a new world?</h2>
-      <p>This replaces your current bridge, character, and world record.</p>
-      <div class="dialog-controls">
-        <button value="close" class="quiet" autofocus>Keep this world</button>
-        <button value="reset">Start a new world</button>
-      </div>
+      <h2>Réinitialiser le village ?</h2>
+      <div class="dialog-controls"><button value="cancel" class="quiet">Annuler</button><button value="reset">Réinitialiser</button></div>
     </form>
   </dialog>
 </body>

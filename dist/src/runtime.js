@@ -49,3 +49,24 @@ export function createRuntime(monthMs, step) {
     return { get paused() { return paused; }, get speed() { return speed; }, start, stop, pause, resume, setSpeed, update,
         progress: (now) => Math.min(1, elapsedAt(now) / monthMs) };
 }
+export function createElapsedRuntime(monthMs, advance) {
+    let anchor = null;
+    let speed = 1;
+    function update(now) {
+        if (anchor === null)
+            return;
+        const elapsed = Math.max(0, now - anchor);
+        anchor = now;
+        if (elapsed && !advance(elapsed * speed / monthMs))
+            anchor = null;
+    }
+    return {
+        get paused() { return anchor === null; },
+        get speed() { return speed; },
+        resume(now) { anchor = now; },
+        pause(now) { update(now); anchor = null; },
+        stop() { anchor = null; },
+        setSpeed(next, now) { update(now); speed = next; },
+        update,
+    };
+}

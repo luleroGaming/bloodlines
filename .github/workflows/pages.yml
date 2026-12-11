@@ -1,4 +1,4 @@
-name: Publish Bloodlines release playtest
+name: Publish Bloodlines dev playtest
 
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build release
+    name: Test and build dev playtest
     if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
@@ -25,15 +25,17 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci
-      - name: Build release assets
-        run: npm run build
-      - name: Upload release assets
+      - name: Run founding route tests
+        run: npm test
+      - name: Build dev assets
+        run: npm run build:dev
+      - name: Upload dev assets
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: dist-dev
 
   deploy:
-    name: Deploy release to GitHub Pages
+    name: Deploy dev playtest to GitHub Pages
     runs-on: ubuntu-latest
     needs: build
     permissions:

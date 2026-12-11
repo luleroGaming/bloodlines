@@ -1,0 +1,20 @@
+﻿.village-settings { position: relative; }
+.village-main { padding-top: .6rem; }
+.village-hud { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .9rem; }
+.village .activity { margin-top: .4rem; }
+.village #active-progress { width: min(100%, 16rem); accent-color: var(--forest-dark); }
+.village #tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .25rem; margin-block: .4rem; }
+.village #tabs button { min-width: 0; padding-inline: .15rem; font-size: .87rem; }
+.village #tabs button[aria-current="true"] { background: var(--forest-dark); outline: 1px solid var(--forest-dark); }
+.village-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .3rem; margin-block: .45rem .8rem; }
+.village-actions button { min-height: 48px; padding: .3rem; line-height: 1.15; }
+.village-actions .locked { background: var(--paper); color: var(--muted); border: 1px dashed var(--line); }
+.village-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0; }
+.village-controls select, .support-list select { max-width: 100%; padding: .35rem; font: inherit; }
+.village-controls input { width: 5rem; }
+.village .support-list { display: grid; gap: .35rem; margin-block: .6rem; }
+.village .support-list label { display: grid; grid-template-columns: 6rem minmax(0,1fr); align-items: center; }
+.village .scene p { margin-block: .25rem .4rem; }
+.village #action-details { max-height: 58dvh; overflow-y: auto; margin-block: .4rem; }
+.village #action-details p { margin: .35rem 0; }
+.village .combat-log { font-variant-numeric: tabular-nums; min-height: 10rem; }

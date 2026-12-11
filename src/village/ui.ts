@@ -1,0 +1,329 @@
+﻿import {attackMs,monthMs,village} from '../../content/village.js';
+import {devBuild} from '../build-info.js';
+import {createElapsedRuntime,createRuntime} from '../runtime.js';
+import {advance,attack,attributeLevel,beginLife,capacity,context,encounter,equip,lifeEstimate,mastery,newWorld,quote,retreat,runSequence,start,threshold,viewActions} from './game.js';
+import {attributes,materials} from './model.js';
+import {readVillageSave} from './save.js';
+import type {Attribute,Choice,Group,Mode,State} from './model.js';
+
+const $=(id:string)=>document.getElementById(id)!;
+const tabNames=['town','training','territory','person'] as const;
+type Tab = typeof tabNames[number];
+const saveKey=devBuild?'bloodlines-content1-dev':'bloodlines-content1';
+const materialNames={gold:'Or',stamina:'Repos',wood:'Bois',stone:'Pierre',ore:'Minerai',metal:'Métal',herb:'Plantes'};
+const attributeNames={STR:'Force',DEX:'Dextérité',END:'Endurance',INT:'Intelligence',CHA:'Charisme'};
+const modeNames={P:'Personnel',A:'Aménagement',F:'Financé',C:'Coordonné',E:'Reconnaissance',K:'Fabrication'};
+const stages=['Village','Plateau','Vallée','Quartiers','Métropole'];
+const actionDialog=$('action-dialog') as HTMLDialogElement;
+const resetDialog=$('reset-dialog') as HTMLDialogElement;
+const formatter=new Intl.NumberFormat('fr',{maximumFractionDigits:2});
+const fmt=(n:number)=>formatter.format(n);
+let tab:Tab='town';
+let state=load();
+let lastSave=0;
+let lastSignature='';
+let supportOpen=false;
+
+function load():State {
+  try {
+    const raw=localStorage.getItem(saveKey);
+    const saved=readVillageSave(raw,village);
+    if(saved)return saved;
+    if(raw){const fresh=newWorld(village);fresh.notice='Sauvegarde incompatible. Un nouveau village est prêt.';return fresh;}
+  }catch{}
+  return newWorld(village);
+}
+
+function save(){
+  try{localStorage.setItem(saveKey,JSON.stringify(state));}
+  catch{$('notice').textContent='Sauvegarde locale indisponible.';}
+  lastSave=performance.now();
+}
+
+const routine=createElapsedRuntime(monthMs,months=>{
+  const elapsed=advance(village,state,months);
+  return elapsed>0&&!!(state.active||state.life.recovery)&&!state.life.ended&&!state.city.finished;
+});
+const fight=createRuntime(attackMs,()=>{attack(village,state);return {result:null,running:!!state.life.combat};});
+
+function element<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className=''){
+  const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node;
+}
+function control(title:string,click:()=>void,quiet=false){
+  const button=element('button',title,quiet?'quiet':'');button.type='button';button.addEventListener('click',click);return button;
+}
+function text(container:HTMLElement,value:string){container.append(element('p',value));}
+function redraw(){renderHud();renderScreen();save();}
+function switchTab(next:Tab){tab=next;renderScreen();}
+
+function renderHud(){
+  const cap=capacity(village,state);
+  $('hud').replaceChildren(
+    element('span','Vie '+state.life.number),element('span',fmt(state.life.age/12)+' ans'),
+    element('span',stages[state.city.tier]),element('span',fmt(state.city.population)+' / '+fmt(cap.total)+' habitants'),
+    element('span','Mois '+fmt(state.city.time)),element('span',fmt(1000*routine.speed/monthMs)+' mois/s'));
+  $('notice').textContent=state.notice;
+  const recovery=state.life.recovery;
+  const active=state.active;
+  const remaining=Math.max(0,recovery?recovery.until-state.city.time:0);
+  const plan=active&&quote(village,state,active.id,active.mode);
+  const progress=$('active-progress') as HTMLProgressElement;
+  progress.hidden=!active||!plan?.effort;
+  if(active&&plan?.effort){
+    const project=village.activities[active.id];
+    progress.max=plan.effort;
+    progress.value=(project.progress==='city'?state.city.progress:state.life.progress)[active.id]??0;
+  }
+  const title=state.life.combat?'Combat':recovery?'Rétablissement':active?village.activities[active.id].title:'À l’arrêt';
+  $('active-title').textContent=title;
+  $('active-detail').textContent=plan?.reason||(plan?.months!=null?'Estimation : '+fmt(Math.max(0,plan.months))+' mois':active?'Routine continue':'');
+  if(recovery)$('active-detail').textContent=fmt(recovery.remaining)+' points de repos à restaurer · '+fmt(remaining)+' mois de convalescence minimum';
+  $('pause').hidden=!(state.life.combat||active||recovery);
+  $('pause').textContent=(state.life.combat?fight.paused:routine.paused)?'Reprendre':'Pause';
+  $('stop').hidden=!active||!!state.life.combat;
+}
+
+function renderScreen(){
+  const screen=$('screen');
+  screen.replaceChildren();
+  $('tabs').hidden=state.life.ended||!!state.life.combat||state.city.finished;
+  for(const node of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))node.setAttribute('aria-current',String(node.dataset.tab===tab));
+  if(state.city.finished){
+    screen.append(element('h2','La guilde est fondée'));
+    text(screen,fmt(state.city.population)+' habitants · '+state.life.number+' vies · '+fmt(state.city.time)+' mois simulés.');
+    return;
+  }
+  if(state.life.combat){renderCombat(screen);return;}
+  if(state.life.ended){
+    screen.append(element('h2','Fin de la vie '+state.life.number));
+    text(screen,stages[state.city.tier]+' · '+fmt(state.city.population)+' habitants. Les niveaux achevés, les sites et la maîtrise restent acquis.');
+    const finished=Object.entries(state.city.levels).filter(([id])=>village.activities[id]?.progress==='city');
+    const partial=Object.entries(state.city.progress).filter(([,n])=>n>0);
+    for(const [id,n] of finished)text(screen,village.activities[id].title+' · niveau '+n);
+    for(const [id,n] of partial)text(screen,village.activities[id].title+' · '+fmt(n)+' étapes conservées');
+    screen.append(control('Commencer la vie '+(state.life.number+1),()=>{if(beginLife(village,state)){tab='town';redraw();}}));
+    return;
+  }
+  if(tab==='town'){
+    screen.append(element('h2',stages[state.city.tier]));
+    const cap=capacity(village,state);
+    text(screen,fmt(state.city.population)+' habitants · '+fmt(cap.housing)+' logements · '+fmt(cap.food)+' vivres');
+    text(screen,'Guilde · '+fmt(state.city.population)+' / '+fmt(village.guildPopulation)+' habitants'+(state.city.guildAllowed?' · autorisée':''));
+    actionList(screen,'Chantiers','town');
+  }else if(tab==='territory'){
+    screen.append(element('h2','Territoire'));
+    actionList(screen,'Reconnaissances','territory');
+    const c=context(village,state);
+    const list=element('div','','village-actions');
+    for(const [id,battle] of Object.entries(village.encounters)){
+      if(battle.site&&!c.has(battle.site)||battle.unlock&&c.has(battle.unlock))continue;
+      const cooldown=Math.max(0,(state.life.cooldown[id]??0)-state.city.time);
+      const title=battle.title+(cooldown>0?' · '+fmt(cooldown)+' mois':battle.lethal?' · mortel':'');
+      const button=control(title,()=>{
+        const now=performance.now();
+        const wasRunning=!routine.paused;
+        routine.pause(now);
+        if(encounter(village,state,id)){fight.start(now);redraw();}
+        else {
+          if(wasRunning&&(state.active||state.life.recovery))routine.resume(now);
+          state.notice='Vérifiez votre rétablissement et le délai avant de combattre.';renderHud();
+        }
+      });
+      if(cooldown>0||state.life.recovery)button.disabled=true;
+      list.append(button);
+    }
+    screen.append(element('h3','Combats'),list);
+    const access=materials.flatMap(id=>c.quality(id)>0?[materialNames[id]+' '+fmt(c.quality(id))]:[]);
+    text(screen,'Qualité des nœuds : '+access.join(' · '));
+  }else if(tab==='person'){
+    screen.append(element('h2','Héros'));
+    text(screen,'Espérance estimée : '+fmt(lifeEstimate(village,state)/12)+' ans');
+    if(state.life.hunt)text(screen,'Chasse qualifiée · '+fmt(state.life.hunt.speed)+' captures/mois de pratique.');
+    for(const attr of attributes){
+      const xp=state.life.xp[attr],level=attributeLevel(xp);
+      text(screen,attributeNames[attr]+' '+level+' · '+fmt(xp-threshold(level))+'/'+fmt(threshold(level+1)-threshold(level))+' XP');
+    }
+    actionList(screen,'Fabrication et achat','craft');
+    if(state.life.owned.length)screen.append(element('h3','Équipement'));
+    for(const id of state.life.owned){
+      const item=village.activities[id];
+      if(!item.equipment)continue;
+      const equipped=state.life.equipped[item.equipment.slot]===id;
+      screen.append(control((equipped?'Retirer ':'Équiper ')+item.title,()=>{if(equip(village,state,id))redraw();},true));
+    }
+  }else{
+    screen.append(element('h2','Activités'));
+    supportControls(screen);
+    actionList(screen,'Entraînement','training');
+    actionList(screen,'Soutiens et travail','work');
+    if(state.sequence.length){
+      text(screen,'Séquence · '+state.sequence.map(step=>village.activities[step.id].title).join(' → '));
+      screen.append(control('Lancer la séquence',()=>{
+        if(runSequence(village,state))routine.resume(performance.now());
+        redraw();
+      }),
+        control('Effacer la séquence',()=>{state.sequence=[];state.sequenceIndex=null;redraw();},true));
+    }
+  }
+}
+
+function supportControls(screen:HTMLElement){
+  const panel=element('details');
+  panel.open=supportOpen;
+  panel.addEventListener('toggle',()=>{if(panel.isConnected)supportOpen=panel.open;});
+  panel.append(element('summary','Méthodes de soutien'));
+  const list=element('div','','support-list');
+  const current=new Set(viewActions(village,state).filter(action=>!action.reason).map(action=>action.id));
+  for(const id of materials){
+    const choices=Object.entries(village.activities).filter(([key,a])=>a.output===id&&(current.has(key)||state.support[id]===key));
+    if(!choices.some(([key])=>current.has(key)))continue;
+    const label=element('label',materialNames[id]), select=element('select');
+    for(const [key,a] of choices){const option=element('option',a.title);option.value=key;select.append(option);}
+    select.value=state.support[id]??'';
+    select.addEventListener('change',()=>{
+      routine.pause(performance.now());state.support[id]=select.value;state.notice='Méthode enregistrée.';renderHud();save();
+    });
+    label.append(select);list.append(label);
+  }
+  panel.append(list);screen.append(panel);
+}
+function actionList(screen:HTMLElement,title:string,group:Group){
+  const rows=viewActions(village,state).filter(action=>action.group===group);
+  if(!rows.length)return;
+  const list=element('div','','village-actions');
+  for(const row of rows){
+    const label=row.title+(row.max!==undefined?' '+row.level+'/'+row.max:'');
+    const button=control(label,()=>openAction(row.id,row.mode));
+    if(row.reason)button.classList.add('locked');
+    list.append(button);
+  }
+  screen.append(element('h3',title),list);
+}
+function openAction(id:string,initial:Mode){
+  const body=$('action-details'),data=village.activities[id];
+  let mode=initial;
+  $('action-title').textContent=data.title;
+  function draw(){
+    body.replaceChildren();
+    const modes=element('select');
+    modes.setAttribute('aria-label','Méthode de réalisation');
+    for(const key of Object.keys(data.modes) as Mode[]){
+      const option=element('option',data.progress==='item'&&key==='F'?'Achat':modeNames[key]);option.value=key;modes.append(option);
+    }
+    modes.value=mode;modes.addEventListener('change',()=>{mode=modes.value as Mode;draw();});
+    if(modes.options.length>1)body.append(modes);
+    const plan=quote(village,state,id,mode);
+    if(plan.reason){text(body,plan.reason);return;}
+    if(plan.months!==null&&plan.months!==undefined){
+      text(body,'Estimation : '+fmt(plan.months)+' mois · '+fmt(plan.speed!)+' étapes/mois effectives ('+fmt(plan.raw!)+' brutes).');
+    }
+    text(body,(plan.parts??[]).map(part=>village.activities[part.id].title+' '+fmt(100*part.weight)+' %').join(' · '));
+    const costs=materials.flatMap(resource=>plan.use?.[resource]?[materialNames[resource]+' '+fmt(plan.use[resource]!)]:[]);
+    if(costs.length)text(body,'Besoins par mois de pratique : '+costs.join(' · '));
+    const outputs=materials.flatMap(resource=>plan.make?.[resource]?[materialNames[resource]+' '+fmt(plan.make[resource]!)]:[]);
+    if(outputs.length)text(body,'Production par mois de pratique : '+outputs.join(' · '));
+    const gains=attributes.flatMap(attr=>plan.xp?.[attr]?[attributeNames[attr]+' '+fmt(plan.xp[attr]!)]:[]);
+    if(gains.length)text(body,'XP/mois : '+gains.join(' · '));
+    const practiced=mastery(state,id);
+    text(body,'Pratique cumulée : '+fmt(practiced)+' mois.');
+    const fields=element('div','','village-controls');
+    const xp=data.modes[mode]!(context(village,state)).xp;
+    const trained=attributes.filter(key=>!!xp?.[key]);
+    let attr=trained[0] as Attribute | undefined;
+    const target=element('input');target.type='number';target.step='1';
+    if(practiced>=12&&attr&&!data.effort){
+      const chooseAttribute=(next:Attribute)=>{
+        attr=next;
+        const current=attributeLevel(state.life.xp[next]);
+        target.min=String(current+1);target.value=target.min;
+        if(practiced<36)target.max=target.min;
+      };
+      chooseAttribute(attr);target.setAttribute('aria-label','Niveau cible');
+      if(trained.length>1){
+        const picker=element('select');picker.setAttribute('aria-label','Attribut cible');
+        for(const key of trained){const option=element('option',attributeNames[key]);option.value=key;picker.append(option);}
+        picker.addEventListener('change',()=>chooseAttribute(picker.value as Attribute));fields.append(picker);
+      }
+      fields.append(element('span','Niveau cible'),target);
+    }else if(practiced>=36&&data.max){
+      target.min=String((state.city.levels[id]??0)+1);target.max=String(data.max(state.city.tier));target.value=target.min;
+      target.setAttribute('aria-label','Dernier niveau à réaliser');fields.append(element('span','Jusqu’au niveau'),target);
+    }
+    function choice(targeted:boolean):Choice{
+      return {...(targeted&&attr&&!data.effort?{target:{attribute:attr,level:target.valueAsNumber}}
+        :targeted&&data.max?{repeat:target.valueAsNumber}:{}),id,mode};
+    }
+    function begin(targeted:boolean){
+      const next=choice(targeted);
+      const now=performance.now();routine.pause(now);
+      if(!start(village,state,id,mode,next)){renderHud();return;}
+      state.sequenceIndex=null;actionDialog.close();routine.resume(now);redraw();
+    }
+    fields.append(control('Commencer',()=>begin(false)));
+    if(target.parentElement)fields.append(control('Lancer jusqu’à la cible',()=>begin(true)));
+    if(practiced>=96&&(data.effort||target.parentElement))fields.append(control('Ajouter à la séquence',()=>{
+      state.sequence.push({...choice(!!target.parentElement),support:{...state.support}});
+      state.notice='Étape ajoutée à la séquence.';actionDialog.close();redraw();
+    },true));
+    body.append(fields);
+  }
+  draw();actionDialog.showModal();
+}
+function renderCombat(screen:HTMLElement){
+  const c=state.life.combat!;
+  screen.append(element('h2',village.encounters[c.id].title));
+  text(screen,'Héros '+c.hero.hp+'/'+c.hero.max+' PV · Adversaire '+c.enemy.hp+'/'+c.enemy.max+' PV');
+  text(screen,'Dégâts '+c.hero.damage+' · Touche '+fmt(c.hero.accuracy*100)+' % · Protection '+c.hero.armor);
+  const log=element('div','','combat-log');
+  for(const line of c.events)text(log,line);
+  screen.append(log,control('Battre en retraite',()=>{
+    retreat(village,state);fight.stop();
+    if(state.life.recovery)routine.resume(performance.now());
+    redraw();
+  },true));
+}
+
+$('tabs').addEventListener('click',event=>{
+  const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
+  if(button&&tabNames.includes(button.dataset.tab as Tab))switchTab(button.dataset.tab as Tab);
+});
+$('pause').addEventListener('click',()=>{
+  const clock=state.life.combat?fight:routine,now=performance.now();
+  if(clock.paused)clock.resume(now);else clock.pause(now);
+  renderHud();save();
+});
+$('stop').addEventListener('click',()=>{
+  routine.pause(performance.now());state.active=null;state.sequenceIndex=null;redraw();
+});
+$('reset').addEventListener('click',()=>resetDialog.showModal());
+resetDialog.addEventListener('close',()=>{
+  if(resetDialog.returnValue!=='reset')return;
+  routine.stop();fight.stop();state=newWorld(village);tab='town';redraw();
+});
+if(devBuild){
+  $('dev-speed').hidden=false;
+  $('fast').addEventListener('change',event=>{
+    routine.setSpeed((event.target as HTMLInputElement).checked?100:1,performance.now());
+    renderHud();
+  });
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return;
+  const now=performance.now();routine.pause(now);fight.pause(now);save();renderHud();
+});
+setInterval(()=>{
+  const now=performance.now();
+  if(routine.paused&&fight.paused)return;
+  if(state.life.combat){
+    fight.update(now);
+    if(state.life.recovery)routine.resume(now);
+  }else routine.update(now);
+  renderHud();
+  const cooling=Object.entries(state.life.cooldown).filter(([,until])=>until>state.city.time).map(([id])=>id);
+  const signature=JSON.stringify([state.city.month,state.city.tier,state.life.ended,state.city.finished,state.active,state.life.combat,state.life.recovery===null,cooling]);
+  if(signature!==lastSignature&&!actionDialog.open&&document.activeElement?.tagName!=='SELECT'){
+    lastSignature=signature;renderScreen();
+  }
+  if(now-lastSave>1000||routine.paused&&fight.paused)save();
+},70);
+renderHud();renderScreen();

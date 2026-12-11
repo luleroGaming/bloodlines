@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:dev": "node scripts/build.mjs --dev"
+    "build:dev": "node scripts/build.mjs --dev",
+    "preview": "node scripts/preview.mjs",
+    "test": "npm run build && node --test tests/content1*.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.5.4"
