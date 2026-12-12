@@ -145,7 +145,7 @@ export function viewActions(def:Definition,state:State){
       : !a.progress||levels(state,id)<(a.max?.(c.tier)??1);
   }).map(([id,a])=>{
     const mode=availableModes(def,state,id)[0]??Object.keys(a.modes)[0] as Mode;
-    return {id,title:a.title,group:a.group,mode,reason:blocked(def,state,id,mode,c)};
+    return {id,group:a.group,mode,reason:blocked(def,state,id,mode,c)};
   });
 }
 export function start(def:Definition,state:State,id:string,mode:Mode='P',options:Omit<Choice,'id'|'mode'>={}) {

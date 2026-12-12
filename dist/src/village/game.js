@@ -168,7 +168,7 @@ export function viewActions(def, state) {
             : !a.progress || levels(state, id) < (a.max?.(c.tier) ?? 1);
     }).map(([id, a]) => {
         const mode = availableModes(def, state, id)[0] ?? Object.keys(a.modes)[0];
-        return { id, title: a.title, group: a.group, mode, reason: blocked(def, state, id, mode, c) };
+        return { id, group: a.group, mode, reason: blocked(def, state, id, mode, c) };
     });
 }
 export function start(def, state, id, mode = 'P', options = {}) {

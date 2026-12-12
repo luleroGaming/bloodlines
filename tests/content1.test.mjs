@@ -125,6 +125,8 @@ test('Content 1 round trips an active game and rejects a different save version'
  advance(village,saved,1,()=>.25);
  assert(saved.city.progress['farm.village']>state.city.progress['farm.village']);
  assert.equal(readVillageSave(JSON.stringify({...state,version:1}),village),null);
+ saved.city.progress.removedProject=1;
+ assert.equal(readVillageSave(JSON.stringify(saved),village),null);
 });
 
 test('T17/T18/T23: retained chantier progress, one tool, purchase recipe and a viable metal chain',()=>{

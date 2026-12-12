@@ -97,7 +97,7 @@ function renderHud() {
         progress.max = plan.effort;
         progress.value = progressOf(state, active.id, village.activities[active.id], active.mode);
     }
-    const title = state.life.combat ? 'Combat' : recovery ? 'Rétablissement' : active ? village.activities[active.id].title : 'À l’arrêt';
+    const title = state.life.combat ? 'Combat' : recovery ? 'Rétablissement' : active ? activityTitle(active.id) : 'À l’arrêt';
     $('active-title').textContent = title;
     $('active-detail').textContent = plan?.reason || (plan?.months != null ? 'Estimation · ' + duration(Math.max(0, plan.months)) : active ? 'Routine continue' : '');
     if (recovery)
@@ -259,17 +259,21 @@ function supportControls(screen) {
     panel.append(list);
     screen.append(panel);
 }
+function activityTitle(id) {
+    const activity = village.activities[id];
+    return activity.worker ? 'Recrutement · ' + activity.title : activity.title;
+}
+function actionLabel(id) {
+    const { title, capacity } = village.activities[id];
+    return capacity ? '+' + capacity.amount + ' ' + (capacity.kind === 'housing' ? 'logements' : 'vivres') : title;
+}
 function actionList(screen, title, group) {
     const rows = viewActions(village, state).filter(action => action.group === group);
     if (!rows.length)
         return;
     const list = element('div', '', 'village-actions');
     for (const row of rows) {
-        const activity = village.activities[row.id];
-        const label = activity.capacity
-            ? '+' + activity.capacity.amount + ' ' + (activity.capacity.kind === 'housing' ? 'logements' : 'vivres')
-            : row.title;
-        const button = control(label, () => openAction(row.id, row.mode));
+        const button = control(actionLabel(row.id), () => openAction(row.id, row.mode));
         button.classList.add('action-' + group);
         if (row.reason)
             button.classList.add('locked');
@@ -280,7 +284,10 @@ function actionList(screen, title, group) {
 function openAction(id, initial) {
     const body = $('action-details'), data = village.activities[id];
     let mode = initial;
-    $('action-title').textContent = data.title;
+    const projects = data.worker ? viewActions(village, state).filter(row => !row.reason && village.activities[row.id].progress === 'city') : [];
+    let previewProject = projects.find(row => row.id === state.active?.id)
+        ?? projects.find(row => row.id === 'home') ?? projects[0];
+    $('action-title').textContent = activityTitle(id);
     function draw() {
         body.replaceChildren();
         const choices = availableModes(village, state, id);
@@ -288,7 +295,7 @@ function openAction(id, initial) {
             mode = choices[0];
         if (data.worker && choices.length > 1) {
             const modes = element('select');
-            modes.setAttribute('aria-label', 'Méthode de réalisation');
+            modes.setAttribute('aria-label', 'Mode de recrutement');
             for (const key of choices) {
                 const option = element('option', key === 'F' ? recruitmentMethods.F : recruitmentMethods.P);
                 option.value = key;
@@ -305,25 +312,27 @@ function openAction(id, initial) {
                     : '');
         if (benefit)
             text(body, benefit);
-        if (data.worker) {
-            const worker = village.workers[data.worker];
-            text(body, '+' + fmt(worker.quality) + ' étapes de construction par mois de chantier, pour cette vie.');
-        }
+        if (data.worker)
+            text(body, 'Aide à tous vos chantiers jusqu’à la fin de cette vie.');
         const plan = quote(village, state, id, mode);
         if (plan.reason) {
             text(body, plan.reason);
             return;
         }
         const profile = data.modes[mode](context(village, state));
+        const progress = progressOf(state, id, data, mode);
         if (data.worker && mode === 'F') {
-            const fee = profile.perStep?.gold;
-            if (fee)
-                text(body, 'Recrutement · ' + fmt(fee) + ' or, une seule fois');
+            const goldPerStep = profile.perStep?.gold;
+            if (goldPerStep && plan.effort) {
+                const fee = goldPerStep * plan.effort;
+                const outstanding = goldPerStep * Math.max(0, plan.effort - progress);
+                text(body, progress > 0 ? 'Reste à gagner · ' + fmt(outstanding) + ' or' : 'Coût unique · ' + fmt(fee) + ' or');
+            }
             if (!choices.includes('P'))
                 text(body, quote(village, state, id, 'P').reason);
         }
         if (plan.months != null) {
-            text(body, duration(plan.months) + ' au rythme actuel');
+            text(body, data.worker ? 'Recrutement estimé · ' + duration(plan.months) : duration(plan.months) + ' au rythme actuel');
             if (state.life.age + plan.months > lifeEstimate(village, state))
                 text(body, 'Au rythme actuel, la fin prévue dépasse votre durée de vie estimée.');
             if (data.progress === 'city' && workerOutput(village, state) > 0) {
@@ -331,9 +340,39 @@ function openAction(id, initial) {
                 if (solo != null && solo > plan.months)
                     text(body, 'Temps gagné avec votre équipe · ' + duration(solo - plan.months));
             }
-            const progress = progressOf(state, id, data, mode);
             if (plan.effort && progress > 0)
-                text(body, fmt(Math.min(100, 100 * progress / plan.effort)) + ' % du projet réalisé');
+                text(body, fmt(Math.min(100, 100 * progress / plan.effort)) + ' % ' + (data.worker ? 'du recrutement réalisé' : 'du projet réalisé'));
+            if (data.worker && previewProject) {
+                const preview = element('section', '', 'recruit-preview');
+                const label = element('label', 'Comparer sur un chantier');
+                const select = element('select');
+                for (const row of projects) {
+                    const option = element('option', actionLabel(row.id));
+                    option.value = row.id;
+                    select.append(option);
+                }
+                select.value = previewProject.id;
+                const comparison = element('p');
+                comparison.setAttribute('aria-live', 'polite');
+                function compare() {
+                    const project = projects.find(row => row.id === select.value);
+                    if (!project)
+                        return;
+                    previewProject = project;
+                    const crew = workerOutput(village, state);
+                    const worker = village.workers[data.worker];
+                    const current = quote(village, state, project.id, project.mode, crew).months;
+                    const reinforced = quote(village, state, project.id, project.mode, crew + worker.quality).months;
+                    comparison.textContent = current != null && reinforced != null
+                        ? 'Bâtir maintenant · ' + duration(current) + ' · Recruter puis bâtir · ' + duration(plan.months + reinforced)
+                        : 'Estimation indisponible avec vos méthodes de soutien.';
+                }
+                label.append(select);
+                preview.append(label, comparison);
+                body.append(preview);
+                select.addEventListener('change', compare);
+                compare();
+            }
         }
         const breakdown = element('ul', '', 'time-breakdown');
         breakdown.setAttribute('aria-label', 'Répartition du temps');

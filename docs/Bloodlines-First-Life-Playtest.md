@@ -6,7 +6,7 @@ The activity list shows what a project delivers. Project details show remaining 
 
 ## Workers
 
-Recruit from the Village by paying a one-time gold fee or by spending time persuading the worker once the hero meets their Charisma requirement. Town prerequisites determine who can be recruited. Partial progress toward paying and persuading is tracked separately. Each worker can join once per life. The entire crew helps on each construction project the hero takes on, including the guild. Each worker adds a fixed amount of labor set by their quality. Hero attributes and tools scale the hero’s own output. Construction still needs its usual materials and supports.
+Recruit from the Village by paying a one-time gold fee or by spending time persuading the worker once the hero meets their Charisma requirement. Town prerequisites determine who can be recruited. Partial progress toward paying and persuading is tracked separately. The recruitment preview compares starting a chosen project now with recruiting first and then building it, using current skill and support rates. Each worker can join once per life. The entire crew helps on each construction project the hero takes on, including the guild. Each worker adds a fixed amount of labor set by their quality. Hero attributes and tools scale the hero’s own output. Construction still needs its usual materials and supports.
 
 The crew is lost when the hero dies. The next hero can recruit the same workers again if the requirements still hold. Early helpers should contribute modestly. A skilled crew should take considerable gold or Charisma. Recruitment costs and contributions are first-pass balance values.
 

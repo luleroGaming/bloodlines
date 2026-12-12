@@ -11,6 +11,10 @@ export function readVillageSave(text, def) {
             || !state.life.equipped || !state.life.progress || !state.life.cooldown
             || !attributes.every(attr => Number.isFinite(state.life.xp?.[attr]) && state.life.xp[attr] >= 0))
             return null;
+        if (typeof state.city.progress !== 'object' || Array.isArray(state.city.progress)
+            || Object.entries(state.city.progress).some(([id, amount]) => !Object.hasOwn(def.activities, id)
+                || def.activities[id].progress !== 'city' || !Number.isFinite(amount) || amount < 0))
+            return null;
         if (!Array.isArray(state.life.workers) || new Set(state.life.workers).size !== state.life.workers.length
             || state.life.workers.some(id => typeof id !== 'string' || !Object.hasOwn(def.workers, id))
             || state.life.ended && state.life.workers.length)
