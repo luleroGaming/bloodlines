@@ -1,7 +1,7 @@
-﻿import {test} from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {allocate} from '../dist/src/village/flows.js';
-import {newWorld, advance, start, capacity, beginLife, finishLife, encounter, attack, viewActions, quote, equip, retreat, runSequence} from '../dist/src/village/game.js';
+import {newWorld, advance, start, capacity, beginLife, finishLife, progressOf, workerOutput, encounter, attack, viewActions, quote, equip, retreat, runSequence} from '../dist/src/village/game.js';
 import {village} from '../dist/content/village.js';
 import {readVillageSave} from '../dist/src/village/save.js';
 
@@ -124,10 +124,10 @@ test('Content 1 round trips an active game and rejects a different save version'
  assert.deepEqual(saved,state);
  advance(village,saved,1,()=>.25);
  assert(saved.city.progress['farm.village']>state.city.progress['farm.village']);
- assert.equal(readVillageSave(JSON.stringify({...state,version:0}),village),null);
+ assert.equal(readVillageSave(JSON.stringify({...state,version:1}),village),null);
 });
 
-test('T17/T18/T23: shared chantier progress, one tool, purchase recipe and a viable metal chain',()=>{
+test('T17/T18/T23: retained chantier progress, one tool, purchase recipe and a viable metal chain',()=>{
  const s=newWorld(village,()=>.25);
  s.city.tier=2;
  for(const id of ['workshop','market','communal','forge','bench'])s.city.levels[id]=4;
@@ -139,11 +139,10 @@ test('T17/T18/T23: shared chantier progress, one tool, purchase recipe and a via
  assert.equal(quote(village,s,'metalhammer','K').reason,'');
  assert.equal(quote(village,s,'buy.metalhammer','F').effort,1);
  const id='housing.valley';
- const first=quote(village,s,id,'P');
- const later=quote(village,s,id,'F');
- assert.equal(first.effort,later.effort);assert(start(village,s,id,'P'));advance(village,s,1,()=>.9);
+ assert(start(village,s,id));advance(village,s,1,()=>.9);
  const progress=s.city.progress[id];
- assert(start(village,s,id,'F'));assert.equal(s.city.progress[id],progress);
+ assert.equal(start(village,s,id,'F'),false);
+ assert(start(village,s,id));assert.equal(s.city.progress[id],progress);
  finishLife(s);beginLife(village,s,()=>.25);assert(!s.life.equipped.tool);
 });
 
@@ -194,4 +193,45 @@ test('An injured boar victory gives lower net gold than a clean victory',()=>{
  const clean=income(false), injured=income(true);
  assert(clean.hunt>clean.manual);
  assert(injured.hunt<injured.manual);
+});
+
+test('Recruitment takes time, has separate gold and Charisma paths, and lasts for the current life',()=>{
+ const rng=()=>.25, s=newWorld(village,rng);
+ const id='recruit.helper', recruitment=village.activities[id];
+ assert(!start(village,s,'recruit.laborer','P'));
+ assert(quote(village,s,'recruit.carpenter','F').reason);
+ assert(start(village,s,id,'F'));
+ advance(village,s,2,rng);
+ assert(progressOf(s,id,recruitment,'F')>0);
+ assert.equal(progressOf(s,id,recruitment,'P'),0);
+ assert.equal(workerOutput(village,s),0);
+ s.life.xp.CHA=120;
+ assert(start(village,s,id,'P'));
+ advance(village,s,quote(village,s,id,'P').months+.01,rng);
+ assert.deepEqual(s.life.workers,['helper']);
+ assert.equal(progressOf(s,id,recruitment,'F'),0);
+ assert(!viewActions(village,s).some(row=>row.id===id));
+ assert(!start(village,s,id,'F'));
+
+ for(const project of ['home','training','guild']){
+   if(project==='guild'){
+     s.city.tier=4;s.city.guildAllowed=true;
+     Object.assign(s.city.levels,{communal:1,network:1,reception:1,training:4});
+   }
+   for(const xp of [0,1100]){
+     s.life.xp.STR=xp;
+     const solo=quote(village,s,project,'P',0);
+     const crew=quote(village,s,project);
+     close(crew.speed/crew.parts[0].weight-solo.speed/solo.parts[0].weight,village.workers.helper.quality);
+     assert(crew.months<solo.months);
+   }
+ }
+ close(quote(village,s,'forest.deep','E').speed,quote(village,s,'forest.deep','E',0).speed);
+ assert.deepEqual(readVillageSave(JSON.stringify(s),village).life.workers,['helper']);
+ s.life.workers.push('helper');
+ assert.equal(readVillageSave(JSON.stringify(s),village),null);
+ finishLife(s);
+ assert.equal(workerOutput(village,s),0);
+ assert(beginLife(village,s,rng));
+ assert(start(village,s,id,'F'));
 });

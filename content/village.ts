@@ -20,11 +20,6 @@ const construction=(c:Context)=>workshop(c)*network(c);
 const basic:Rates={wood:5,stone:2,gold:2};
 const P=(c:Context):Profile=>({speed:4*F(c,'STR','DEX')*construction(c)*c.tool('build'),perStep:basic,use:{stamina:48},xp:{STR:2,DEX:2}});
 const A=(c:Context):Profile=>({speed:4*F(c,'INT','CHA')*construction(c),perStep:{wood:3,stone:1,gold:2},use:{stamina:24},xp:{INT:2,CHA:2}});
-const financed=(c:Context):Profile=>({speed:5*F(c,'INT','CHA')*construction(c),perStep:basic,use:{stamina:20,gold:50},xp:{INT:2,CHA:2}});
-const coordinated=(c:Context):Profile=>({speed:4*F(c,'CHA','INT')*(1+Math.min(c.population/5000,2))*construction(c)*(1+.2*c.level('office')),
-  perStep:basic,use:{stamina:24,gold:20},xp:{CHA:3,INT:1}});
-const collective={P,F:financed,C:coordinated};
-const collectiveGates={F:[known('market'),level('workshop',2)],C:[known('communal')]};
 const villageBuild=(c:Context):Profile=>{
  const profile=P(c);
  const skill=(c.attr('STR')+c.attr('DEX'))/2-1;
@@ -77,13 +72,31 @@ const zones=[
 ] as const;
 const capacities:Record<string,Activity>=Object.fromEntries(zones.flatMap(([id,tier,max,amount,base,growth])=>
  [['farm','food','Vivres'],['housing','housing','Logements']].map(([prefix,kind,title])=>[
-   prefix+'.'+id,town(title+' — '+id,arithmetic(base,growth),{tier,visibleFrom:tier,max:()=>max,capacity:{kind:kind as 'food'|'housing',amount},
-     ...(tier>=2?{modes:collective,modeGate:collectiveGates}:{})}),
+   prefix+'.'+id,town(title+' — '+id,arithmetic(base,growth),{tier,visibleFrom:tier,max:()=>max,capacity:{kind:kind as 'food'|'housing',amount}}),
  ])));
 const ceiling=(id:string,n:number)=>[level('farm.'+id,n),level('housing.'+id,n)];
 const max=(...values:number[])=>(tier:number)=>values[tier]??0;
 const resident=(title:string,gate:Gate[])=>({title,gate});
+const workers={
+  helper:{title:'Aide de chantier',quality:.15,fee:1100,charisma:1,months:30,gate:[]},
+  laborer:{title:'Manœuvre',quality:.25,fee:2100,charisma:6,months:20,gate:[]},
+  carpenter:{title:'Charpentier',quality:1.35,fee:10000,charisma:10,months:44,gate:[known('carpenter','Attendez l’arrivée du menuisier.')]},
+  mason:{title:'Maçon',quality:1.8,fee:16000,charisma:14,months:55,gate:[known('quarry.secured','Sécurisez la carrière.')]},
+  foreman:{title:'Chef de chantier',quality:2.5,fee:24000,charisma:18,months:65,gate:[known('communal','Construisez la maison communale.')]},
+};
+const recruitment=Object.fromEntries(Object.entries(workers).map(([id,worker])=>[
+  'recruit.'+id,{
+    title:worker.title,group:'recruitment',progress:'recruitment',worker:id,effort:()=>1,
+    gate:worker.gate,
+    modes:{
+      F:()=>({speed:1,perStep:{gold:worker.fee}}),
+      P:c=>({speed:F(c,'CHA')/worker.months,use:{stamina:8},xp:{CHA:2}}),
+    },
+    modeGate:{P:[{test:c=>c.attr('CHA')>=worker.charisma,hint:'Charisme '+worker.charisma+' requis pour convaincre.'}]},
+  } satisfies Activity,
+]));
 export const village:Definition = {
+ workers,
  guildPopulation:30000,
  lifespan:c=>40+1.5*c.level('home')+(c.has('spring')?1:0)+(c.has('water')?2:0)+2*c.level('sanitation'),
  migration:c=>({arrival:.05+(c.has('reception')?.005:0)+(c.has('pass.secured')?.005:0),departure:.05,
@@ -110,6 +123,7 @@ export const village:Definition = {
  },
  activities:{
    ...capacities,
+   ...recruitment,
    home:town('Maison personnelle',arithmetic(190,85),{benefit:'Par niveau : repos à domicile +20 % du rendement de base, durée de vie estimée +1,5 an.',max:max(3,6,9,12,15)}),
    training:town('Terrain d’entraînement',arithmetic(215,85),{benefit:'Par niveau : entraînement physique +25 % de l’expérience de base.',max:max(2,6,9,12,15)}),
    workshop:town('Atelier',arithmetic(200,60),{benefit:'Par niveau : chantiers et fabrication +25 % de la vitesse de base.',max:max(1,3,6,9,12)}),
@@ -131,14 +145,14 @@ export const village:Definition = {
    inn:town('Auberge',140,{benefit:'Permet de récupérer plus vite en payant le repos.',reveal:c=>c.has('merchant'),gate:[known('merchant')]}),
    water:town('Point d’eau amélioré',120,{tier:1}),
    communal:town('Maison communale',230,{modes:{A},reveal:c=>c.has('foreman'),gate:[known('foreman')]}),
-   valley:town('Aménager la vallée',400,{tier:1,visibleFrom:1,gate:[...ceiling('plateau',12),level('workshop',2),known('quarry.secured','Sécurisez la carrière.')],opensTier:2,modes:collective,modeGate:collectiveGates}),
+   valley:town('Aménager la vallée',400,{tier:1,visibleFrom:1,gate:[...ceiling('plateau',12),level('workshop',2),known('quarry.secured','Sécurisez la carrière.')],opensTier:2}),
    study:town('Salle d’étude',180,{modes:{A},reveal:c=>c.has('relay'),gate:[known('relay'),level('archive')]}),
-   network:town('Réseau d’ateliers',550,{tier:2,visibleFrom:2,gate:[...ceiling('valley',12),level('workshop',4)],modes:collective,modeGate:collectiveGates}),
-   quarters:town('Organiser les quartiers',420,{tier:2,visibleFrom:2,gate:[known('network')],opensTier:3,modes:collective,modeGate:collectiveGates}),
+   network:town('Réseau d’ateliers',550,{tier:2,visibleFrom:2,gate:[...ceiling('valley',12),level('workshop',4)]}),
+   quarters:town('Organiser les quartiers',420,{tier:2,visibleFrom:2,gate:[known('network')],opensTier:3}),
    halls:town('Halles de commerce',300,{tier:3,modes:{A},reveal:c=>c.has('market'),gate:[known('market'),pop(2000)]}),
-   reception:town('Réseau d’accueil régional',400,{tier:2,gate:[known('oldroad')],modes:collective,modeGate:collectiveGates}),
-   metrozone:town('Ouvrir les extensions métropolitaines',600,{tier:3,gate:[...ceiling('quarters',12),known('reception'),known('communal')],opensTier:4,modes:collective,modeGate:collectiveGates}),
-   guild:town('Fonder la guilde',800,{benefit:'Objectif de la ville : fonder la guilde.',tier:4,guild:true,gate:[known('communal'),known('network'),known('reception'),level('training',4)],modes:collective,modeGate:collectiveGates}),
+   reception:town('Réseau d’accueil régional',400,{tier:2,gate:[known('oldroad')]}),
+   metrozone:town('Ouvrir les extensions métropolitaines',600,{tier:3,gate:[...ceiling('quarters',12),known('reception'),known('communal')],opensTier:4}),
+   guild:town('Fonder la guilde',800,{benefit:'Objectif de la ville : fonder la guilde.',tier:4,guild:true,gate:[known('communal'),known('network'),known('reception'),level('training',4)]}),
    'spring.site':sight('Reconnaître la source',40,1,0),
    'forest.deep':{...sight('Reconnaître la Lisière profonde',80,.8,0),benefit:'Améliore la collecte de bois et donne accès au sanglier.'},
    'orchard.site':sight('Reconnaître le vieux verger',70,.9,0),

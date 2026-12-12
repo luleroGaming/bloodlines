@@ -1,4 +1,4 @@
-﻿import {test} from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {village as d} from '../dist/content/village.js';
 import {newWorld,advance,start,beginLife,attributeLevel,threshold,quote,encounter,attack,lifeEstimate,capacity} from '../dist/src/village/game.js';
@@ -23,8 +23,7 @@ function foundGuild(useMarket){
    train('train.str','STR',strength);train('train.dex','DEX',agility);train('train.run','END',endurance);
  };
  function work(id,n=1,prep=[6,6,6]){
-   const modes=d.activities[id].modes;
-   const mode=useMarket&&state.city.levels.market&&modes.F?'F':Object.keys(modes)[0];
+   const mode=Object.keys(d.activities[id].modes)[0];
    for(let guard=0;(state.city.levels[id]??0)<n&&guard<130;guard++){
      if(state.life.age>=lifeEstimate(d,state)-5)restOfLife();
      prepare(...prep);
@@ -64,11 +63,19 @@ function foundGuild(useMarket){
  state.active=null;
  state.city.population=29999;
  assert(state.city.guildAllowed);
+ if(useMarket){
+   restOfLife();
+   state.support.gold='job.trade';
+   assert(start(d,state,'recruit.carpenter','F'));
+   advance(d,state,quote(d,state,'recruit.carpenter','F').months+1,rng);
+   assert(state.life.workers.includes('carpenter'));
+ }
  work('guild',1,[12,12,10]);assert(state.city.finished);
+ if(useMarket)assert(state.life.workers.includes('carpenter'));
  assert.equal(!!state.city.levels.market,useMarket);assert(!state.city.levels.forge);
  assert(!state.city.levels.archive&&!state.life.hunt);
- console.log(useMarket?'Financed route':'Personal route','reached the guild at life',state.life.number,'world month',state.city.time.toFixed(2));
+ console.log(useMarket?'Recruitment route':'Personal route','reached the guild at life',state.life.number,'world month',state.city.time.toFixed(2));
 }
 
 test('T20/T21/T22: guild through all city stages without optional branches',()=>foundGuild(false));
-test('Guild through all city stages with market and financed construction',()=>foundGuild(true));
+test('Guild through all city stages with market and a recruited carpenter',()=>foundGuild(true));

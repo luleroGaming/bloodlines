@@ -35,6 +35,7 @@
 .village-actions .action-training { background: #e1ece0; border-color: #688065; color: #264b37; border-radius: 1rem; }
 .village-actions .action-territory { background: #def0ef; border-color: #5b807d; color: #234f4c; border-radius: .75rem .25rem; }
 .village-actions .action-work { background: #ede8da; border-color: #a1977f; color: #4a4231; border-radius: 1rem; }
+.village-actions .action-recruitment { background: #e8ebd3; border-color: #768344; color: #39451d; }
 .village-actions .action-craft { background: #e8e5f2; border-color: #7e7197; color: #483661; }
 .village-actions .combat-action:not(:disabled) { background: #f3dfda; border-color: #9a5c50; color: #652e27; font-weight: 650; }
 .village-actions button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }

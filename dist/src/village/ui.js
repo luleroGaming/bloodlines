@@ -1,7 +1,7 @@
 import { attackMs, monthMs, village } from '../../content/village.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createStepRuntime } from '../runtime.js';
-import { advance, attack, attributeLevel, availableModes, beginLife, capacity, context, encounter, equip, heroFighter, lifeEstimate, mastery, newWorld, productionAttributes, progressOf, quote, retreat, runSequence, start, threshold, viewActions } from './game.js';
+import { advance, attack, attributeLevel, availableModes, beginLife, capacity, context, encounter, equip, heroFighter, lifeEstimate, mastery, newWorld, productionAttributes, progressOf, quote, retreat, runSequence, start, threshold, viewActions, workerOutput } from './game.js';
 import { attributes, materials } from './model.js';
 import { readVillageSave } from './save.js';
 const $ = (id) => document.getElementById(id);
@@ -9,14 +9,9 @@ const tabNames = ['town', 'training', 'territory', 'person'];
 const saveKey = devBuild ? 'bloodlines-content1-dev' : 'bloodlines-content1';
 const materialNames = { gold: 'Or', stamina: 'Repos', wood: 'Bois', stone: 'Pierre', ore: 'Minerai', metal: 'Métal', herb: 'Plantes' };
 const materialIcons = { gold: '🪙', stamina: '🛏️', wood: '🪵', stone: '🪨', ore: '⛏️', metal: '🔩', herb: '🌿' };
-const activityIcons = { town: '🔨', training: '🏋️', work: '⚙️', territory: '🧭', craft: '🛠️' };
+const activityIcons = { town: '🔨', training: '🏋️', work: '⚙️', territory: '🧭', craft: '🛠️', recruitment: '🤝' };
 const attributeNames = { STR: 'Force', DEX: 'Dextérité', END: 'Endurance', INT: 'Intelligence', CHA: 'Charisme' };
-const modeNames = { P: 'Construire soi-même', A: 'Aménagement', F: 'Financer le chantier', C: 'Coordonner le chantier', E: 'Reconnaissance', K: 'Fabrication' };
-const constructionMethods = {
-    P: 'Moins d’or, plus d’effort physique.',
-    F: 'Dépense plus d’or pour réduire l’effort physique.',
-    C: 'Dépense de l’or et avance plus vite dans une ville plus peuplée.',
-};
+const recruitmentMethods = { P: 'Convaincre', F: 'Payer le recrutement' };
 const stages = ['Village', 'Plateau', 'Vallée', 'Quartiers', 'Métropole'];
 const actionDialog = $('action-dialog');
 const resetDialog = $('reset-dialog');
@@ -100,7 +95,7 @@ function renderHud() {
     progress.hidden = !active || !plan?.effort;
     if (active && plan?.effort) {
         progress.max = plan.effort;
-        progress.value = progressOf(state, active.id, village.activities[active.id]);
+        progress.value = progressOf(state, active.id, village.activities[active.id], active.mode);
     }
     const title = state.life.combat ? 'Combat' : recovery ? 'Rétablissement' : active ? village.activities[active.id].title : 'À l’arrêt';
     $('active-title').textContent = title;
@@ -147,6 +142,11 @@ function renderScreen() {
         text(screen, fmt(state.city.population) + ' habitants · ' + fmt(cap.housing) + ' logements · ' + fmt(cap.food) + ' vivres');
         text(screen, 'Guilde · ' + fmt(state.city.population) + ' / ' + fmt(village.guildPopulation) + ' habitants' + (state.city.guildAllowed ? ' · autorisée' : ''));
         actionList(screen, 'Chantiers', 'town');
+        if (state.life.workers.length) {
+            screen.append(element('h3', 'Votre équipe'));
+            text(screen, state.life.workers.map(id => village.workers[id].title).join(' · '));
+        }
+        actionList(screen, 'Recrutement', 'recruitment');
     }
     else if (tab === 'territory') {
         screen.append(element('h2', 'Territoire'));
@@ -286,19 +286,17 @@ function openAction(id, initial) {
         const choices = availableModes(village, state, id);
         if (choices.length && !choices.includes(mode))
             mode = choices[0];
-        if (choices.length > 1) {
+        if (data.worker && choices.length > 1) {
             const modes = element('select');
             modes.setAttribute('aria-label', 'Méthode de réalisation');
             for (const key of choices) {
-                const option = element('option', modeNames[key]);
+                const option = element('option', key === 'F' ? recruitmentMethods.F : recruitmentMethods.P);
                 option.value = key;
                 modes.append(option);
             }
             modes.value = mode;
             modes.addEventListener('change', () => { mode = modes.value; draw(); });
             body.append(modes);
-            if (data.group === 'town' && (mode === 'P' || mode === 'F' || mode === 'C'))
-                text(body, constructionMethods[mode]);
         }
         const benefit = data.benefit || (data.opensTier ? 'Ouvre le territoire : ' + stages[data.opensTier] + '.' : data.capacity
             ? '+' + data.capacity.amount + ' ' + (data.capacity.kind === 'housing' ? 'logements' : 'vivres') + ' par niveau.'
@@ -307,16 +305,33 @@ function openAction(id, initial) {
                     : '');
         if (benefit)
             text(body, benefit);
+        if (data.worker) {
+            const worker = village.workers[data.worker];
+            text(body, '+' + fmt(worker.quality) + ' étapes de construction par mois de chantier, pour cette vie.');
+        }
         const plan = quote(village, state, id, mode);
         if (plan.reason) {
             text(body, plan.reason);
             return;
         }
+        const profile = data.modes[mode](context(village, state));
+        if (data.worker && mode === 'F') {
+            const fee = profile.perStep?.gold;
+            if (fee)
+                text(body, 'Recrutement · ' + fmt(fee) + ' or, une seule fois');
+            if (!choices.includes('P'))
+                text(body, quote(village, state, id, 'P').reason);
+        }
         if (plan.months != null) {
             text(body, duration(plan.months) + ' au rythme actuel');
             if (state.life.age + plan.months > lifeEstimate(village, state))
                 text(body, 'Au rythme actuel, la fin prévue dépasse votre durée de vie estimée.');
-            const progress = progressOf(state, id, data);
+            if (data.progress === 'city' && workerOutput(village, state) > 0) {
+                const solo = quote(village, state, id, mode, 0).months;
+                if (solo != null && solo > plan.months)
+                    text(body, 'Temps gagné avec votre équipe · ' + duration(solo - plan.months));
+            }
+            const progress = progressOf(state, id, data, mode);
             if (plan.effort && progress > 0)
                 text(body, fmt(Math.min(100, 100 * progress / plan.effort)) + ' % du projet réalisé');
         }
@@ -348,7 +363,7 @@ function openAction(id, initial) {
             text(body, (data.effort ? 'Accélère le travail · ' : 'Augmente la production · ') + boosts.join(', '));
         const practiced = mastery(state, id);
         const fields = element('div', '', 'village-controls');
-        const xp = data.modes[mode](context(village, state)).xp;
+        const xp = profile.xp;
         const trained = attributes.filter(key => !!xp?.[key]);
         let attr = trained[0];
         if (data.group === 'training' && attr && practiced < 12)
@@ -404,7 +419,7 @@ function openAction(id, initial) {
             routine.resume(now);
             redraw();
         }
-        fields.append(control(data.output ? 'Lancer cette activité' : 'Commencer', () => begin(false)));
+        fields.append(control(data.worker ? 'Recruter' : data.output ? 'Lancer cette activité' : 'Commencer', () => begin(false)));
         if (target.parentElement)
             fields.append(control('Lancer jusqu’à la cible', () => begin(true)));
         if (practiced >= 96 && (data.effort || target.parentElement))

@@ -1,5 +1,5 @@
 import {allocate} from './flows.js';
-import {attributes,materials} from './model.js';
+import {attributes,materials,saveVersion} from './model.js';
 import type {Activity,Attribute,Choice,Combat,Context,Definition,Fighter,Life,Material,Mode,Profile,Rates,State} from './model.js';
 const eps=1e-8;
 export const factor=(level:number)=>1+.08*(level-1);
@@ -13,11 +13,11 @@ function newLife(number:number,rng:()=>number):Life {
     const sample=1+.1*Math.sqrt(-2*Math.log(Math.max(Number.EPSILON,rng())))*Math.cos(2*Math.PI*rng());
     if(sample>=.75&&sample<=1.25){modifier=sample;break;}
   }
-  return {number,age:192,modifier,xp:{STR:0,DEX:0,END:0,INT:0,CHA:0},owned:[],equipped:{},touched:[],progress:{},
+  return {number,age:192,modifier,xp:{STR:0,DEX:0,END:0,INT:0,CHA:0},owned:[],workers:[],equipped:{},touched:[],progress:{},
     cooldown:{},hunt:null,combat:null,recovery:null,ended:false};
 }
 export function newWorld(def:Definition,rng=Math.random):State {
-  return {version:1,city:{time:0,month:0,population:8,tier:0,levels:{},progress:{},unlocks:[],eligible:{},
+  return {version:saveVersion,city:{time:0,month:0,population:8,tier:0,levels:{},progress:{},unlocks:[],eligible:{},
     arrivals:0,mastery:{},guildAllowed:false,finished:false},life:newLife(1,rng),
     support:{...def.defaults},active:null,sequence:[],sequenceIndex:null,notice:''};
 }
@@ -45,7 +45,18 @@ export function capacity(def:Definition,state:State) {
 }
 export const lifeEstimate=(def:Definition,state:State)=>192+12*def.lifespan(context(def,state));
 export const mastery=(state:State,id:string)=>state.city.mastery[id]??0;
-export const progressOf=(state:State,id:string,a:Activity)=> (a.progress==='city'?state.city.progress:state.life.progress)[id]??0;
+function progressSlot(state:State,id:string,a:Activity,mode:Mode){
+  const progress=a.progress==='city'?state.city.progress:state.life.progress;
+  const key=a.progress==='recruitment'?id+'.'+mode:id;
+  return {progress,key};
+}
+export function progressOf(state:State,id:string,a:Activity,mode:Mode){
+  const {progress,key}=progressSlot(state,id,a,mode);
+  return progress[key]??0;
+}
+export function workerOutput(def:Definition,state:State){
+  return state.life.workers.reduce((sum,id)=>sum+def.workers[id].quality,0);
+}
 const effortFor=(state:State,id:string,a:Activity)=>a.effort?.(levels(state,id)+1);
 function blocked(def:Definition,state:State,id:string,mode:Mode,c=context(def,state)) {
   const a=def.activities[id];
@@ -53,7 +64,8 @@ function blocked(def:Definition,state:State,id:string,mode:Mode,c=context(def,st
   if(a.guild&&!state.city.guildAllowed)return 'Autorisation requise. Population cible : '+def.guildPopulation+'.';
   if((a.tier??0)>c.tier)return 'Développez le territoire.';
   if(a.progress==='item'&&state.life.owned.includes(a.grantsItem??id))return 'Objet déjà acquis.';
-  if(a.progress&&a.progress!=='item'&&levels(state,id)>=(a.max?.(c.tier)??1))return 'Plafond atteint.';
+  if(a.worker&&state.life.workers.includes(a.worker))return 'Ouvrier déjà recruté.';
+  if(a.progress&&a.progress!=='item'&&a.progress!=='recruitment'&&levels(state,id)>=(a.max?.(c.tier)??1))return 'Plafond atteint.';
   return a.gate?.find(gate=>!gate.test(c))?.hint??a.modeGate?.[mode]?.find(gate=>!gate.test(c))?.hint??'';
 }
 export function availableModes(def:Definition,state:State,id:string):Mode[]{
@@ -84,11 +96,12 @@ function normalized(raw:Profile,c:Context) {
   }
   return {...raw,use,make};
 }
-export function quote(def:Definition,state:State,id:string,mode:Mode='P') {
+export function quote(def:Definition,state:State,id:string,mode:Mode='P',crew=workerOutput(def,state)) {
   const c=context(def,state),action=def.activities[id];
   const reason=blocked(def,state,id,mode,c);
   if(reason)return {reason};
-  const main=normalized(action.modes[mode]!(c),c);
+  const profile=action.modes[mode]!(c);
+  const main=normalized(action.progress==='city'&&profile.speed!==undefined?{...profile,speed:profile.speed+crew}:profile,c);
   const candidates:Partial<Record<Material,Profile>>={};
   for(const resource of materials){
     const support=state.support[resource],a=support&&def.activities[support];
@@ -111,7 +124,7 @@ export function quote(def:Definition,state:State,id:string,mode:Mode='P') {
   const effort=effortFor(state,id,action);
   const speed=(main.speed??0)*weights.main;
   return {reason:'',parts,xp,speed,effort,
-    months:effort===undefined?null:Math.max(0,effort-progressOf(state,id,action))/speed,net,make:main.make};
+    months:effort===undefined?null:Math.max(0,effort-progressOf(state,id,action,mode))/speed,net,make:main.make};
 }
 export function viewActions(def:Definition,state:State){
   const c=context(def,state);
@@ -127,6 +140,7 @@ export function viewActions(def:Definition,state:State){
         || (required.visibleFrom??((required.tier??0)-1))>c.tier
         || !Object.keys(required.modes).some(mode=>!blocked(def,state,prerequisite,mode as Mode,c)));
     }))return false;
+    if(a.worker)return !state.life.workers.includes(a.worker);
     return a.progress==='item' ? !state.life.owned.includes(a.grantsItem??id)
       : !a.progress||levels(state,id)<(a.max?.(c.tier)??1);
   }).map(([id,a])=>{
@@ -152,7 +166,7 @@ export function beginLife(def:Definition,state:State,rng=Math.random) {
 }
 export function finishLife(state:State) {
   for(const id of state.life.touched)if(state.city.progress[id])state.city.progress[id]*=.5;
-  state.life.touched=[];state.life.ended=true;state.life.combat=null;state.life.recovery=null;
+  state.life.touched=[];state.life.workers=[];state.life.ended=true;state.life.combat=null;state.life.recovery=null;
   state.active=null;state.sequenceIndex=null;state.notice='Cette vie est terminée. Les réalisations de la ville subsistent.';
 }
 function refreshGuild(def:Definition,state:State) {
@@ -181,7 +195,13 @@ function demographicTick(def:Definition,state:State,rng:()=>number) {
 function complete(def:Definition,state:State,choice:Choice){
   const a=def.activities[choice.id],id=choice.id;
   if(a.progress==='item'){state.life.owned.push(a.grantsItem??id);delete state.life.progress[id];}
-  else if(a.progress){
+  else if(a.worker){
+    state.life.workers.push(a.worker);
+    for(const mode of Object.keys(a.modes) as Mode[]){
+      const {progress,key}=progressSlot(state,id,a,mode);
+      delete progress[key];
+    }
+  } else if(a.progress){
     state.city.levels[id]=levels(state,id)+1;
     delete (a.progress==='city'?state.city.progress:state.life.progress)[id];
     state.life.touched=state.life.touched.filter(key=>key!==id);
@@ -231,8 +251,9 @@ export function advance(def:Definition,state:State,months:number,rng=Math.random
     for(const attr of attributes)state.life.xp[attr]+=(plan?.xp?.[attr]??0)*dt;
     for(const part of plan?.parts??[])state.city.mastery[part.id]=mastery(state,part.id)+part.weight*dt;
     if(active&&plan?.effort!==undefined){
-      const a=def.activities[active.id],progress=a.progress==='city'?state.city.progress:state.life.progress;
-      progress[active.id]=progressOf(state,active.id,a)+plan.speed!*dt;
+      const a=def.activities[active.id];
+      const {progress,key}=progressSlot(state,active.id,a,active.mode);
+      progress[key]=(progress[key]??0)+plan.speed!*dt;
       if(a.progress==='city'&&dt>eps&&!state.life.touched.includes(active.id))state.life.touched.push(active.id);
     }
     state.city.time+=dt;state.life.age+=dt;left-=dt;
