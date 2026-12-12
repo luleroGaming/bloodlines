@@ -65,6 +65,24 @@ function blocked(def, state, id, mode, c = context(def, state)) {
         return 'Plafond atteint.';
     return a.gate?.find(gate => !gate.test(c))?.hint ?? a.modeGate?.[mode]?.find(gate => !gate.test(c))?.hint ?? '';
 }
+export function availableModes(def, state, id) {
+    const activity = def.activities[id];
+    const c = context(def, state);
+    return Object.keys(activity?.modes ?? {}).filter(mode => !blocked(def, state, id, mode, c));
+}
+export function productionAttributes(def, state, id, mode) {
+    const c = context(def, state), activity = def.activities[id];
+    const profile = activity?.modes[mode];
+    if (!profile || blocked(def, state, id, mode, c))
+        return [];
+    const base = profile(c);
+    const output = activity.output;
+    return attributes.filter(attribute => {
+        const improved = profile({ ...c, attr: key => c.attr(key) + (key === attribute ? 1 : 0) });
+        return (improved.speed ?? 0) > (base.speed ?? 0)
+            || (output !== undefined && (improved.make?.[output] ?? 0) > (base.make?.[output] ?? 0));
+    });
+}
 function normalized(raw, c) {
     const use = { ...raw.use }, make = { ...raw.make };
     if (use.stamina)
@@ -108,9 +126,8 @@ export function quote(def, state, id, mode = 'P') {
     }
     const effort = effortFor(state, id, action);
     const speed = (main.speed ?? 0) * weights.main;
-    return { reason: '', parts, xp, speed, raw: main.speed ?? 0, effort,
-        months: effort === undefined ? null : Math.max(0, effort - progressOf(state, id, action)) / speed, net,
-        use: main.use, make: main.make };
+    return { reason: '', parts, xp, speed, effort,
+        months: effort === undefined ? null : Math.max(0, effort - progressOf(state, id, action)) / speed, net, make: main.make };
 }
 export function viewActions(def, state) {
     const c = context(def, state);
@@ -134,9 +151,8 @@ export function viewActions(def, state) {
         return a.progress === 'item' ? !state.life.owned.includes(a.grantsItem ?? id)
             : !a.progress || levels(state, id) < (a.max?.(c.tier) ?? 1);
     }).map(([id, a]) => {
-        const mode = Object.keys(a.modes)[0];
-        return { id, title: a.title, group: a.group, mode, reason: blocked(def, state, id, mode, c), level: levels(state, id),
-            max: a.max?.(c.tier), progress: progressOf(state, id, a), effort: effortFor(state, id, a) };
+        const mode = availableModes(def, state, id)[0] ?? Object.keys(a.modes)[0];
+        return { id, title: a.title, group: a.group, mode, reason: blocked(def, state, id, mode, c) };
     });
 }
 export function start(def, state, id, mode = 'P', options = {}) {

@@ -56,6 +56,25 @@ function blocked(def:Definition,state:State,id:string,mode:Mode,c=context(def,st
   if(a.progress&&a.progress!=='item'&&levels(state,id)>=(a.max?.(c.tier)??1))return 'Plafond atteint.';
   return a.gate?.find(gate=>!gate.test(c))?.hint??a.modeGate?.[mode]?.find(gate=>!gate.test(c))?.hint??'';
 }
+export function availableModes(def:Definition,state:State,id:string):Mode[]{
+  const activity=def.activities[id];
+  const c=context(def,state);
+  return (Object.keys(activity?.modes??{}) as Mode[]).filter(mode=>!blocked(def,state,id,mode,c));
+}
+
+export function productionAttributes(def:Definition,state:State,id:string,mode:Mode):Attribute[]{
+  const c=context(def,state),activity=def.activities[id];
+  const profile=activity?.modes[mode];
+  if(!profile||blocked(def,state,id,mode,c))return [];
+  const base=profile(c);
+  const output=activity.output;
+  return attributes.filter(attribute=>{
+    const improved=profile({...c,attr:key=>c.attr(key)+(key===attribute?1:0)});
+    return (improved.speed??0)>(base.speed??0)
+      || (output!==undefined&&(improved.make?.[output]??0)>(base.make?.[output]??0));
+  });
+}
+
 function normalized(raw:Profile,c:Context) {
   const use:Rates={...raw.use},make:Rates={...raw.make};
   if(use.stamina)use.stamina/=factor(c.attr('END'));
@@ -91,9 +110,8 @@ export function quote(def:Definition,state:State,id:string,mode:Mode='P') {
   }
   const effort=effortFor(state,id,action);
   const speed=(main.speed??0)*weights.main;
-  return {reason:'',parts,xp,speed,raw:main.speed??0,effort,
-    months:effort===undefined?null:Math.max(0,effort-progressOf(state,id,action))/speed,net,
-    use:main.use,make:main.make};
+  return {reason:'',parts,xp,speed,effort,
+    months:effort===undefined?null:Math.max(0,effort-progressOf(state,id,action))/speed,net,make:main.make};
 }
 export function viewActions(def:Definition,state:State){
   const c=context(def,state);
@@ -112,9 +130,8 @@ export function viewActions(def:Definition,state:State){
     return a.progress==='item' ? !state.life.owned.includes(a.grantsItem??id)
       : !a.progress||levels(state,id)<(a.max?.(c.tier)??1);
   }).map(([id,a])=>{
-    const mode=Object.keys(a.modes)[0] as Mode;
-    return {id,title:a.title,group:a.group,mode,reason:blocked(def,state,id,mode,c),level:levels(state,id),
-      max:a.max?.(c.tier),progress:progressOf(state,id,a),effort:effortFor(state,id,a)};
+    const mode=availableModes(def,state,id)[0]??Object.keys(a.modes)[0] as Mode;
+    return {id,title:a.title,group:a.group,mode,reason:blocked(def,state,id,mode,c)};
   });
 }
 export function start(def:Definition,state:State,id:string,mode:Mode='P',options:Omit<Choice,'id'|'mode'>={}) {

@@ -1,6 +1,6 @@
-﻿# Growing Alderford
+# Growing Alderford
 
-*A guide to the proposed founder arc, designed for a few hours of play across several sittings.*
+*Design proposal for a founder arc designed to span a few hours across several sittings. For the playable build, see the [first-life playtest notes](Bloodlines-First-Life-Playtest.md).*
 
 You begin in a small riverside settlement with a few cottages, a saw shed, and a path down to the water. Your goal is to raise a town that can support a guild. It will take several lives.
 
@@ -27,8 +27,6 @@ Train for the work that takes up the most time in your plan. A strong character 
 - **Charisma** helps you work with people, like recruiting a ferry crew or persuading traders to set up stalls.
 
 ## Your first life
-
-The current playtest allows a first life spent discovering places, training, or making partial progress. Completing a single upgrade is an achievement. The paths below describe the proposed founder arc. See [the first-life playtest notes](Bloodlines-First-Life-Playtest.md) for the current prototype.
 
 Start at the saw shed if you want to expand it into a **workshop**. Practice lifting and stacking timber with the sawyer to train Strength. That makes raising the heavy frame faster. The finished workshop prepares timber locally. A successor can use that timber for the landing or put it straight into housing.
 
