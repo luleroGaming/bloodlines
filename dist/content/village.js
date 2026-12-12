@@ -2,8 +2,8 @@ import { factor } from '../src/village/game.js';
 export const monthMs = 1000;
 export const attackMs = 500;
 const arithmetic = (base, growth) => (level) => base + growth * (level - 1);
-const level = (id, n = 1) => ({ test: c => c.level(id) >= n, hint: 'Terminez le chantier requis (niveau ' + n + ').' });
-const known = (id, hint = 'Une connaissance vous manque.') => ({ test: c => c.has(id), hint });
+const level = (id, n = 1) => ({ prerequisite: id, test: c => c.level(id) >= n, hint: 'Terminez le chantier requis (niveau ' + n + ').' });
+const known = (id, hint = 'Une connaissance vous manque.') => ({ prerequisite: id, test: c => c.has(id), hint });
 const pop = (n) => ({ test: c => c.population >= n, hint: 'Population requise : ' + n + '.' });
 const zone = (n) => ({ test: c => c.tier >= n, hint: 'Développez le territoire.' });
 const stat = (id, n) => ({ test: c => c.attr(id) >= n, hint: id + ' ' + n + ' requis.' });
@@ -23,7 +23,12 @@ const coordinated = (c) => ({ speed: 4 * F(c, 'CHA', 'INT') * (1 + Math.min(c.po
     perStep: basic, use: { stamina: 24, gold: 20 }, xp: { CHA: 3, INT: 1 } });
 const collective = { P, F: financed, C: coordinated };
 const collectiveGates = { F: [known('market'), level('workshop', 2)], C: [known('communal')] };
-const town = (title, effort, extra = {}) => ({ title, group: 'town', progress: 'city', effort: typeof effort === 'number' ? () => effort : effort, modes: { P }, ...extra });
+const villageBuild = (c) => {
+    const profile = P(c);
+    const skill = (c.attr('STR') + c.attr('DEX')) / 2 - 1;
+    return { ...profile, speed: profile.speed * (.22 + .78 * Math.min(1, skill / 10) ** 2), xp: { STR: .25, DEX: .25 } };
+};
+const town = (title, effort, extra = {}) => ({ title, group: 'town', progress: 'city', effort: typeof effort === 'number' ? () => effort : effort, modes: { P: c => c.tier === 0 ? villageBuild(c) : P(c) }, ...extra });
 const train = (title, id, rate, use, gate) => ({ title, group: 'training', gate, modes: { P: c => ({ use, xp: { [id]: rate(c) } }) } });
 const flow = (title, output, profile, gate) => ({ title, group: 'work', output, gate, reveal: gate ? c => gate.every(req => req.test(c)) : undefined, modes: { P: profile } });
 const sight = (title, effort, distance, tier, gate) => ({
@@ -61,7 +66,7 @@ function materialsPrice(bill) {
     return Object.entries(bill).reduce((total, [id, amount]) => total + amount * (itemPrices[id] ?? 0), 0);
 }
 const zones = [
-    ['village', 0, 12, 1, 63, 31], ['plateau', 1, 12, 10, 110, 30], ['valley', 2, 12, 100, 294, 73],
+    ['village', 0, 12, 1, 225, 31], ['plateau', 1, 12, 10, 110, 30], ['valley', 2, 12, 100, 294, 73],
     ['quarters', 3, 12, 1000, 150, 55], ['metro', 4, 8, 2500, 600, 150],
 ];
 const capacities = Object.fromEntries(zones.flatMap(([id, tier, max, amount, base, growth]) => [['farm', 'food', 'Vivres'], ['housing', 'housing', 'Logements']].map(([prefix, kind, title]) => [
@@ -98,9 +103,9 @@ export const village = {
     },
     activities: {
         ...capacities,
-        home: town('Maison personnelle', arithmetic(24, 18), { max: max(3, 6, 9, 12, 15) }),
-        training: town('Terrain d’entraînement', arithmetic(30, 18), { max: max(2, 6, 9, 12, 15) }),
-        workshop: town('Atelier', arithmetic(80, 60), { max: max(1, 3, 6, 9, 12) }),
+        home: town('Maison personnelle', arithmetic(190, 85), { benefit: 'Par niveau : repos à domicile +20 % du rendement de base, durée de vie estimée +1,5 an.', max: max(3, 6, 9, 12, 15) }),
+        training: town('Terrain d’entraînement', arithmetic(215, 85), { benefit: 'Par niveau : entraînement physique +25 % de l’expérience de base.', max: max(2, 6, 9, 12, 15) }),
+        workshop: town('Atelier', arithmetic(200, 60), { benefit: 'Par niveau : chantiers et fabrication +25 % de la vitesse de base.', max: max(1, 3, 6, 9, 12) }),
         forge: town('Forge', arithmetic(150, 70), { tier: 2, max: max(0, 0, 3, 6, 9), reveal: c => c.quality('ore') > 0, gate: [level('workshop', 2), { test: c => c.quality('ore') > 0, hint: 'Minerai requis.' }] }),
         archive: town('Maison des archives', arithmetic(120, 55), { modes: { A }, reveal: c => c.has('scribe'), gate: [known('scribe')], max: max(0, 0, 4, 6, 9) }),
         clinic: town('Dispensaire', arithmetic(100, 60), { reveal: c => c.has('herbalist'), gate: [known('herbalist'), { test: c => c.quality('herb') > 0 || (c.level('clinic') === 0 && c.has('market')), hint: 'Plantes des marais ou marché pour le premier niveau.' }],
@@ -108,15 +113,15 @@ export const village = {
         college: town('Collège technique', arithmetic(260, 90), { tier: 3, modes: { A }, reveal: c => c.has('archive'), gate: [level('archive'), level('workshop', 4)], max: max(0, 0, 0, 4, 6) }),
         office: town('Bureau des travaux', arithmetic(220, 80), { tier: 3, modes: { A }, reveal: c => c.has('communal'), gate: [known('communal'), pop(3000)], max: max(0, 0, 0, 4, 6) }),
         sanitation: town('Aménagements sanitaires', arithmetic(180, 60), { tier: 3, reveal: c => c.has('water'), gate: [known('water')], max: max(0, 0, 0, 4, 6) }),
-        woodshed: town('Bûcher', 70, { gate: [level('home', 2)] }),
-        bench: town('Établi', 55),
-        spring: town('Canaliser la source', 80, { reveal: c => c.has('spring.site'), gate: [known('spring.site')] }),
-        orchard: town('Restaurer le verger', 100, { reveal: c => c.has('orchard.site'), gate: [known('orchard.site')] }),
-        trail: town('Chemin des bornes', 90, { reveal: c => c.has('clearing'), gate: [known('clearing')] }),
+        woodshed: town('Bûcher', 70, { benefit: 'Accélère la collecte de bois de 15 %.', gate: [level('home', 2)] }),
+        bench: town('Établi', 205, { benefit: 'Permet de fabriquer une hache et un panier.' }),
+        spring: town('Canaliser la source', 205, { benefit: 'Augmente la durée de vie estimée d’un an.', reveal: c => c.has('spring.site'), gate: [known('spring.site')] }),
+        orchard: town('Restaurer le verger', 210, { benefit: 'Augmente de 30 % les revenus du travail agricole.', reveal: c => c.has('orchard.site'), gate: [known('orchard.site')] }),
+        trail: town('Chemin des bornes', 205, { benefit: 'Accélère les reconnaissances de 20 % et la collecte de bois de 10 %.', reveal: c => c.has('clearing'), gate: [known('clearing')] }),
         plateau: town('Défricher le plateau', 170, { gate: ceiling('village', 12), opensTier: 1 }),
         carpentry: town('Atelier de menuiserie', 140, { reveal: c => c.has('carpenter'), gate: [known('carpenter')] }),
         market: town('Marché', 160, { modes: { A }, reveal: c => c.has('merchant'), gate: [known('merchant')] }),
-        inn: town('Auberge', 140, { reveal: c => c.has('merchant'), gate: [known('merchant')] }),
+        inn: town('Auberge', 140, { benefit: 'Permet de récupérer plus vite en payant le repos.', reveal: c => c.has('merchant'), gate: [known('merchant')] }),
         water: town('Point d’eau amélioré', 120, { tier: 1 }),
         communal: town('Maison communale', 230, { modes: { A }, reveal: c => c.has('foreman'), gate: [known('foreman')] }),
         valley: town('Aménager la vallée', 400, { tier: 1, visibleFrom: 1, gate: [...ceiling('plateau', 12), level('workshop', 2), known('quarry.secured', 'Sécurisez la carrière.')], opensTier: 2, modes: collective, modeGate: collectiveGates }),
@@ -126,9 +131,9 @@ export const village = {
         halls: town('Halles de commerce', 300, { tier: 3, modes: { A }, reveal: c => c.has('market'), gate: [known('market'), pop(2000)] }),
         reception: town('Réseau d’accueil régional', 400, { tier: 2, gate: [known('oldroad')], modes: collective, modeGate: collectiveGates }),
         metrozone: town('Ouvrir les extensions métropolitaines', 600, { tier: 3, gate: [...ceiling('quarters', 12), known('reception'), known('communal')], opensTier: 4, modes: collective, modeGate: collectiveGates }),
-        guild: town('Fonder la guilde', 800, { tier: 4, guild: true, gate: [known('communal'), known('network'), known('reception'), level('training', 4)], modes: collective, modeGate: collectiveGates }),
+        guild: town('Fonder la guilde', 800, { benefit: 'Objectif de la ville : fonder la guilde.', tier: 4, guild: true, gate: [known('communal'), known('network'), known('reception'), level('training', 4)], modes: collective, modeGate: collectiveGates }),
         'spring.site': sight('Reconnaître la source', 40, 1, 0),
-        'forest.deep': sight('Reconnaître la Lisière profonde', 80, .8, 0),
+        'forest.deep': { ...sight('Reconnaître la Lisière profonde', 80, .8, 0), benefit: 'Améliore la collecte de bois et donne accès au sanglier.' },
         'orchard.site': sight('Reconnaître le vieux verger', 70, .9, 0),
         clearing: sight('Reconnaître la clairière des bornes', 80, .8, 0),
         quarry: { ...sight('Prospecter le coteau', 100, .7, 0, [level('farm.village')]), reveal: c => c.level('farm.village') >= 1 },
@@ -148,7 +153,7 @@ export const village = {
         'job.wholesale': flow('Commerce de gros', 'gold', c => ({ make: { gold: 240 * F(c, 'INT', 'CHA') * (c.has('pass.secured') ? 1.15 : 1) }, use: { stamina: 24 }, xp: { CHA: 4, INT: 2 } }), [known('halls')]),
         'job.organize': flow('Organisation de chantiers', 'gold', c => ({ make: { gold: 180 * F(c, 'INT', 'CHA') * (1 + .1 * c.level('office')) }, use: { stamina: 20 }, xp: { CHA: 4, INT: 2 } }), [known('office')]),
         'job.hunt': flow('Chasser les sangliers', 'gold', c => ({ speed: c.hunt.speed, makePerStep: { gold: 20 },
-            perStep: { stamina: c.hunt.recovery }, use: { stamina: c.hunt.effort * F(c, 'END') }, xp: { STR: 2, DEX: 2, END: 1 } }), [{ test: c => !!c.hunt, hint: 'Qualification personnelle et rétablissement requis.' }]),
+            perStep: { stamina: 4 * c.hunt.recovery }, use: { stamina: c.hunt.effort * F(c, 'END') }, xp: { STR: 2, DEX: 2, END: 1 } }), [{ test: c => !!c.hunt, hint: 'Qualification personnelle et rétablissement requis.' }]),
         'gather.wood': flow('Collecter du bois', 'wood', c => ({ make: { wood: 60 * timber(c) * F(c, 'STR', 'END') * c.tool('wood') }, use: { stamina: 24 }, xp: { STR: 2, END: 2 } })),
         'gather.stone': flow('Collecter des pierres', 'stone', c => ({ make: { stone: 40 * c.quality('stone') * F(c, 'STR', 'END') * c.tool('stone') }, use: { stamina: 30 }, xp: { STR: 2, END: 1 } })),
         'gather.ore': flow('Collecter du minerai', 'ore', c => ({ make: { ore: 30 * c.quality('ore') * F(c, 'STR', 'END') }, use: { stamina: 35 }, xp: { STR: 2, END: 2 } }), [{ test: c => c.quality('ore') > 0, hint: 'Gisement requis.' }]),

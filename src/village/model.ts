@@ -1,4 +1,4 @@
-﻿export const attributes = ['STR','DEX','END','INT','CHA'] as const;
+export const attributes = ['STR','DEX','END','INT','CHA'] as const;
 export type Attribute = typeof attributes[number];
 export const materials = ['gold','stamina','wood','stone','ore','metal','herb'] as const;
 export type Material = typeof materials[number];
@@ -14,9 +14,9 @@ export type Context = {
   population:number; tier:number; quality:(id:Material)=>number;
   tool:(effect:string)=>number; hunt:Life['hunt']; fields:number;
 };
-export type Gate = {test:(c:Context)=>boolean; hint:string};
+export type Gate = {test:(c:Context)=>boolean; hint:string; prerequisite?:string};
 export type Activity = {
-  title:string; group:Group; modes:Partial<Record<Mode,(c:Context)=>Profile>>;
+  title:string; group:Group; benefit?:string; modes:Partial<Record<Mode,(c:Context)=>Profile>>;
   gate?:Gate[]; modeGate?:Partial<Record<Mode,Gate[]>>; tier?:number; visibleFrom?:number; reveal?:(c:Context)=>boolean;
   effort?:(level:number)=>number; max?:(tier:number)=>number;
   progress?:'city'|'site'|'item'; output?:Material;

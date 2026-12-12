@@ -1,11 +1,10 @@
-﻿.village-settings { position: relative; }
+.village-settings { position: relative; }
 .village-main { padding-top: .6rem; }
 .village-hud { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .9rem; }
 .village .activity { margin-top: .4rem; }
 .village #active-progress { width: min(100%, 16rem); accent-color: var(--forest-dark); }
 .village #tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .25rem; margin-block: .4rem; }
 .village #tabs button { min-width: 0; padding-inline: .15rem; font-size: .87rem; }
-.village #tabs button[aria-current="true"] { background: var(--forest-dark); outline: 1px solid var(--forest-dark); }
 .village-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: .3rem; margin-block: .45rem .8rem; }
 .village-actions button { min-height: 48px; padding: .3rem; line-height: 1.15; }
 .village-actions .locked { background: var(--paper); color: var(--muted); border: 1px dashed var(--line); }
@@ -18,3 +17,29 @@
 .village #action-details { max-height: 58dvh; overflow-y: auto; margin-block: .4rem; }
 .village #action-details p { margin: .35rem 0; }
 .village .combat-log { font-variant-numeric: tabular-nums; min-height: 10rem; }
+
+.village #tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.village #tabs button[aria-current="true"] {
+  background: #e3ecde;
+  border-bottom-color: var(--forest);
+  outline: none;
+}
+.village-actions .action-town { background: #f1e4ce; border-color: #9f743f; color: #503817; }
+.village-actions .action-training { background: #e1ece0; border-color: #688065; color: #264b37; border-radius: 1rem; }
+.village-actions .action-territory { background: #def0ef; border-color: #5b807d; color: #234f4c; border-radius: .75rem .25rem; }
+.village-actions .action-work { background: #ede8da; border-color: #a1977f; color: #4a4231; border-radius: 1rem; }
+.village-actions .action-craft { background: #e8e5f2; border-color: #7e7197; color: #483661; }
+.village-actions .combat-action:not(:disabled) { background: #f3dfda; border-color: #9a5c50; color: #652e27; font-weight: 650; }
+.village-actions button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
+.village-actions .locked { background: var(--paper); color: var(--muted); border: 1px dashed var(--line); }
+.village #tabs button:focus-visible { outline: 2px solid #a34a15; outline-offset: -2px; }
+.time-breakdown { display: flex; flex-wrap: wrap; gap: .35rem .7rem; list-style: none; padding: 0; margin: .55rem 0; }
+.time-breakdown li { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

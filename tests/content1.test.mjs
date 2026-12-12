@@ -146,3 +146,52 @@ test('T17/T18/T23: shared chantier progress, one tool, purchase recipe and a via
  assert(start(village,s,id,'F'));assert.equal(s.city.progress[id],progress);
  finishLife(s);beginLife(village,s,()=>.25);assert(!s.life.equipped.tool);
 });
+
+test('Capped upgrades reappear at the next tier and locked prerequisites hide downstream projects',()=>{
+ const s=newWorld(village,()=>.25);
+ const action=id=>viewActions(village,s).find(row=>row.id===id);
+ assert(action('woodshed').reason);
+ assert(!action('quarters'));
+ s.city.levels.home=3;
+ assert(!action('home'));
+ s.city.tier=1;
+ assert(action('home'));
+ s.city.tier=2;
+ assert(action('network').reason);
+ assert(!action('quarters'));
+ s.city.levels['farm.valley']=12;
+ s.city.levels['housing.valley']=12;
+ s.city.levels.workshop=4;
+ assert(action('quarters').reason);
+});
+
+test('Lethal defeat ends the life while a sparring knockout leads to recovery',()=>{
+ for(const id of ['spar','boar']){
+   const s=newWorld(village,()=>.25);
+   s.city.levels['forest.deep']=1;
+   assert(encounter(village,s,id));
+   while(s.life.combat)attack(village,s,()=>s.life.combat.turn==='hero'?1:0);
+   assert.equal(s.life.ended,id==='boar');
+   assert.equal(!!s.life.recovery,id==='spar');
+ }
+});
+
+test('An injured boar victory gives lower net gold than a clean victory',()=>{
+ function income(injured){
+   const s=newWorld(village,()=>.25);
+   s.city.levels['forest.deep']=1;
+   assert(encounter(village,s,'boar'));
+   s.life.combat.hero.damage=injured?5:20;
+   while(s.life.combat)attack(village,s,()=>0);
+   if(s.life.recovery)advance(village,s,12,()=>.25);
+   assert.equal(s.life.recovery,null);
+   const incomeFor=id=>{
+     const plan=quote(village,s,id);
+     return plan.make.gold*plan.parts.find(part=>part.id===id).weight;
+   };
+   return {hunt:incomeFor('job.hunt'),manual:incomeFor('job.manual')};
+ }
+ const clean=income(false), injured=income(true);
+ assert(clean.hunt>clean.manual);
+ assert(injured.hunt<injured.manual);
+});

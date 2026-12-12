@@ -1,13 +1,15 @@
 import { attackMs, monthMs, village } from '../../content/village.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createRuntime } from '../runtime.js';
-import { advance, attack, attributeLevel, beginLife, capacity, context, encounter, equip, lifeEstimate, mastery, newWorld, quote, retreat, runSequence, start, threshold, viewActions } from './game.js';
+import { advance, attack, attributeLevel, beginLife, capacity, context, encounter, equip, heroFighter, lifeEstimate, mastery, newWorld, progressOf, quote, retreat, runSequence, start, threshold, viewActions } from './game.js';
 import { attributes, materials } from './model.js';
 import { readVillageSave } from './save.js';
 const $ = (id) => document.getElementById(id);
 const tabNames = ['town', 'training', 'territory', 'person'];
 const saveKey = devBuild ? 'bloodlines-content1-dev' : 'bloodlines-content1';
 const materialNames = { gold: 'Or', stamina: 'Repos', wood: 'Bois', stone: 'Pierre', ore: 'Minerai', metal: 'Métal', herb: 'Plantes' };
+const materialIcons = { gold: '🪙', stamina: '🛏️', wood: '🪵', stone: '🪨', ore: '⛏️', metal: '🔩', herb: '🌿' };
+const activityIcons = { town: '🔨', training: '🏋️', work: '⚙️', territory: '🧭', craft: '🛠️' };
 const attributeNames = { STR: 'Force', DEX: 'Dextérité', END: 'Endurance', INT: 'Intelligence', CHA: 'Charisme' };
 const modeNames = { P: 'Personnel', A: 'Aménagement', F: 'Financé', C: 'Coordonné', E: 'Reconnaissance', K: 'Fabrication' };
 const stages = ['Village', 'Plateau', 'Vallée', 'Quartiers', 'Métropole'];
@@ -19,7 +21,6 @@ let tab = 'town';
 let state = load();
 let lastSave = 0;
 let lastSignature = '';
-let supportOpen = false;
 function load() {
     try {
         const raw = localStorage.getItem(saveKey);
@@ -76,9 +77,8 @@ function renderHud() {
     const progress = $('active-progress');
     progress.hidden = !active || !plan?.effort;
     if (active && plan?.effort) {
-        const project = village.activities[active.id];
         progress.max = plan.effort;
-        progress.value = (project.progress === 'city' ? state.city.progress : state.life.progress)[active.id] ?? 0;
+        progress.value = progressOf(state, active.id, village.activities[active.id]);
     }
     const title = state.life.combat ? 'Combat' : recovery ? 'Rétablissement' : active ? village.activities[active.id].title : 'À l’arrêt';
     $('active-title').textContent = title;
@@ -151,6 +151,7 @@ function renderScreen() {
                     renderHud();
                 }
             });
+            button.classList.add('combat-action');
             if (cooldown > 0 || state.life.recovery)
                 button.disabled = true;
             list.append(button);
@@ -161,13 +162,17 @@ function renderScreen() {
     }
     else if (tab === 'person') {
         screen.append(element('h2', 'Héros'));
-        text(screen, 'Espérance estimée : ' + fmt(lifeEstimate(village, state) / 12) + ' ans');
+        text(screen, 'Âge de fin de vie estimé : ' + fmt(lifeEstimate(village, state) / 12) + ' ans');
         if (state.life.hunt)
             text(screen, 'Chasse qualifiée · ' + fmt(state.life.hunt.speed) + ' captures/mois de pratique.');
         for (const attr of attributes) {
             const xp = state.life.xp[attr], level = attributeLevel(xp);
-            text(screen, attributeNames[attr] + ' ' + level + ' · ' + fmt(xp - threshold(level)) + '/' + fmt(threshold(level + 1) - threshold(level)) + ' XP');
+            text(screen, attributeNames[attr] + ' ' + level + ' · ' + fmt(Math.max(0, xp - threshold(level))) + '/' + fmt(threshold(level + 1) - threshold(level)) + ' XP');
         }
+        const fighter = heroFighter(village, state);
+        screen.append(element('h3', 'Combat'));
+        text(screen, fighter.max + ' PV · ' + fighter.damage + ' dégâts · ' + fighter.armor + ' protection');
+        text(screen, fmt(fighter.accuracy * 100) + ' % de chances de toucher · ' + fmt(2 * attackMs / 1000) + ' s entre deux attaques');
         actionList(screen, 'Fabrication et achat', 'craft');
         if (state.life.owned.length)
             screen.append(element('h3', 'Équipement'));
@@ -196,18 +201,18 @@ function renderScreen() {
     }
 }
 function supportControls(screen) {
-    const panel = element('details');
-    panel.open = supportOpen;
-    panel.addEventListener('toggle', () => { if (panel.isConnected)
-        supportOpen = panel.open; });
-    panel.append(element('summary', 'Méthodes de soutien'));
+    const panel = element('section');
+    panel.append(element('h3', 'Méthodes par défaut'));
     const list = element('div', '', 'support-list');
     const current = new Set(viewActions(village, state).filter(action => !action.reason).map(action => action.id));
     for (const id of materials) {
         const choices = Object.entries(village.activities).filter(([key, a]) => a.output === id && (current.has(key) || state.support[id] === key));
         if (!choices.some(([key]) => current.has(key)))
             continue;
-        const label = element('label', materialNames[id]), select = element('select');
+        if (id !== 'gold' && id !== 'stamina' && choices.length < 2)
+            continue;
+        const name = id === 'gold' ? 'Gagner de l’or' : id === 'stamina' ? 'Se reposer' : materialNames[id];
+        const label = element('label', name), select = element('select');
         for (const [key, a] of choices) {
             const option = element('option', a.title);
             option.value = key;
@@ -215,9 +220,12 @@ function supportControls(screen) {
         }
         select.value = state.support[id] ?? '';
         select.addEventListener('change', () => {
-            routine.pause(performance.now());
+            const now = performance.now(), wasRunning = !routine.paused;
+            routine.pause(now);
             state.support[id] = select.value;
-            state.notice = 'Méthode enregistrée.';
+            if (wasRunning && (state.active || state.life.recovery))
+                routine.resume(now);
+            state.notice = 'Méthode par défaut enregistrée.';
             renderHud();
             save();
         });
@@ -233,8 +241,12 @@ function actionList(screen, title, group) {
         return;
     const list = element('div', '', 'village-actions');
     for (const row of rows) {
-        const label = row.title + (row.max !== undefined ? ' ' + row.level + '/' + row.max : '');
+        const activity = village.activities[row.id];
+        const label = activity.capacity
+            ? '+' + activity.capacity.amount + ' ' + (activity.capacity.kind === 'housing' ? 'logements' : 'vivres')
+            : row.title;
         const button = control(label, () => openAction(row.id, row.mode));
+        button.classList.add('action-' + group);
         if (row.reason)
             button.classList.add('locked');
         list.append(button);
@@ -258,30 +270,59 @@ function openAction(id, initial) {
         modes.addEventListener('change', () => { mode = modes.value; draw(); });
         if (modes.options.length > 1)
             body.append(modes);
+        const benefit = data.benefit || (data.opensTier ? 'Ouvre le territoire : ' + stages[data.opensTier] + '.' : data.capacity
+            ? '+' + data.capacity.amount + ' ' + (data.capacity.kind === 'housing' ? 'logements' : 'vivres') + ' par niveau.'
+            : data.equipment?.slot === 'weapon' ? '+' + data.equipment.amount + ' dégâts une fois équipé.'
+                : data.equipment?.slot === 'armor' ? '+' + data.equipment.amount + ' protection une fois équipé.'
+                    : '');
+        if (benefit)
+            text(body, benefit);
         const plan = quote(village, state, id, mode);
         if (plan.reason) {
             text(body, plan.reason);
             return;
         }
-        if (plan.months !== null && plan.months !== undefined) {
-            text(body, 'Estimation : ' + fmt(plan.months) + ' mois · ' + fmt(plan.speed) + ' étapes/mois effectives (' + fmt(plan.raw) + ' brutes).');
+        if (plan.months != null) {
+            text(body, fmt(plan.months) + ' mois restants au rythme actuel');
+            if (state.life.age + plan.months > lifeEstimate(village, state))
+                text(body, 'Au rythme actuel, la fin prévue dépasse votre durée de vie estimée.');
+            const progress = progressOf(state, id, data);
+            if (plan.effort && progress > 0)
+                text(body, fmt(Math.min(100, 100 * progress / plan.effort)) + ' % du projet réalisé');
         }
-        text(body, (plan.parts ?? []).map(part => village.activities[part.id].title + ' ' + fmt(100 * part.weight) + ' %').join(' · '));
-        const costs = materials.flatMap(resource => plan.use?.[resource] ? [materialNames[resource] + ' ' + fmt(plan.use[resource])] : []);
-        if (costs.length)
-            text(body, 'Besoins par mois de pratique : ' + costs.join(' · '));
-        const outputs = materials.flatMap(resource => plan.make?.[resource] ? [materialNames[resource] + ' ' + fmt(plan.make[resource])] : []);
-        if (outputs.length)
-            text(body, 'Production par mois de pratique : ' + outputs.join(' · '));
-        const gains = attributes.flatMap(attr => plan.xp?.[attr] ? [attributeNames[attr] + ' ' + fmt(plan.xp[attr])] : []);
-        if (gains.length)
-            text(body, 'XP/mois : ' + gains.join(' · '));
+        const breakdown = element('ul', '', 'time-breakdown');
+        breakdown.setAttribute('aria-label', 'Répartition du temps');
+        for (const part of [...(plan.parts ?? [])].sort((a, b) => b.weight - a.weight)) {
+            const activity = village.activities[part.id], output = activity.output;
+            const percent = fmt(100 * part.weight) + ' %';
+            const slice = element('li', (output ? materialIcons[output] : activityIcons[activity.group]) + ' ' + percent);
+            const label = (output ? materialNames[output] : activity.title) + ' · ' + percent;
+            slice.title = label;
+            const spoken = element('span', label, 'visually-hidden');
+            const visual = element('span', slice.textContent ?? '');
+            visual.setAttribute('aria-hidden', 'true');
+            slice.replaceChildren(visual, spoken);
+            breakdown.append(slice);
+        }
+        if (breakdown.children.length)
+            body.append(breakdown);
+        if (data.output && plan.make?.[data.output]) {
+            const weight = plan.parts?.find(part => part.id === id)?.weight ?? 0;
+            text(body, fmt(plan.make[data.output] * weight) + ' ' + materialNames[data.output] + ' / mois écoulé');
+        }
+        if (data.group === 'training') {
+            const trainingXp = data.modes[mode](context(village, state)).xp;
+            const gains = attributes.flatMap(attr => trainingXp?.[attr] ? [attributeNames[attr] + ' +' + fmt(plan.xp?.[attr] ?? 0) + ' XP'] : []);
+            if (gains.length)
+                text(body, gains.join(' · ') + ' / mois');
+        }
         const practiced = mastery(state, id);
-        text(body, 'Pratique cumulée : ' + fmt(practiced) + ' mois.');
         const fields = element('div', '', 'village-controls');
         const xp = data.modes[mode](context(village, state)).xp;
         const trained = attributes.filter(key => !!xp?.[key]);
         let attr = trained[0];
+        if (data.group === 'training' && attr && practiced < 12)
+            text(body, 'Entraînement jusqu’au prochain niveau après ' + fmt(12 - practiced) + ' mois de pratique.');
         const target = element('input');
         target.type = 'number';
         target.step = '1';
@@ -333,7 +374,7 @@ function openAction(id, initial) {
             routine.resume(now);
             redraw();
         }
-        fields.append(control('Commencer', () => begin(false)));
+        fields.append(control(data.output ? 'Lancer cette activité' : 'Commencer', () => begin(false)));
         if (target.parentElement)
             fields.append(control('Lancer jusqu’à la cible', () => begin(true)));
         if (practiced >= 96 && (data.effort || target.parentElement))
