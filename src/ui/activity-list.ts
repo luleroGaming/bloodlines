@@ -1,8 +1,9 @@
+import { stages } from '../../content/names.js';
 import { village } from '../../content/village.js';
 import { capacity, context } from '../game/state.js';
 import { canEquip } from '../game/commands.js';
 import { encounterStatus } from '../game/combat.js';
-import { viewActions } from '../game/eligibility.js';
+import { viewActions } from '../game/planning.js';
 import { materials } from '../game/model.js';
 import type { State, Mode, Group } from '../game/model.js';
 import {
@@ -15,7 +16,6 @@ import {
   element,
   fmt,
   materialNames,
-  stages,
   text,
 } from './presentation.js';
 
@@ -93,8 +93,12 @@ export function renderActivities(
     screen.append(stats);
     actionList('Build', 'town');
     if (state.life.workers.length) {
-      screen.append(element('h3', 'Crew'));
-      text(screen, state.life.workers.map((id) => village.workers[id].title).join(' · '));
+      const crew = element('p');
+      crew.append(
+        element('strong', 'Crew · '),
+        state.life.workers.map((id) => village.workers[id].title).join(' · '),
+      );
+      screen.append(crew);
     }
     actionList('Recruit', 'recruitment');
   } else if (tab === 'explore') {

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Road to the guild · Bloodlines</title>
+    <link rel="stylesheet" href="report.css" />
+    <script defer src="data.js"></script>
+    <script defer src="report.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="../">‹ Bloodlines</a
+      ><a href="https://github.com/luleroGaming/bloodlines/blob/main/docs/Progression.md">Read the audit ↗</a>
+    </header>
+    <main>
+      <h1>Road to the guild</h1>
+      <p>
+        Simulated play at 1×. Each route shows the run with the middle finish time from 11 seeds. Spoilers
+        throughout.
+      </p>
+      <div class="picker">
+        <label>Route<select id="route"></select></label>
+        <label
+          >Thinking time<select id="delay">
+            <option value="0">None</option>
+            <option value="3">3s per command</option>
+            <option value="10">10s per command</option>
+          </select></label
+        >
+      </div>
+      <p id="strategy"></p>
+      <div id="summary"></div>
+      <h2>When choices arrive</h2>
+      <p>
+        One tick per event. Dark clusters mean several events close together. Blank stretches mean repeats or
+        waiting.
+      </p>
+      <figure id="chart"></figure>
+      <div id="gaps"></div>
+      <details>
+        <summary>Compare routes and founder plans</summary>
+        <div id="cohorts"></div>
+      </details>
+      <details>
+        <summary>How to read the times</summary>
+        <p>
+          Hours, minutes, seconds. Each gap starts at the previous matching event. Events in the same second
+          can have a zero gap. Openings and skill changes are sampled at least once per game month. The full
+          timeline includes first actions, automatic support, first results, visible locks, record stat
+          levels, repeat builds and each life boundary. Routine clicks and repeated training are counted in
+          commands.
+        </p>
+        <p>
+          Thinking time adds a flat delay before each command, including a stop, a goal or a new life. It does
+          not simulate browsing or sleeping. Changing the delay keeps the same seed.
+        </p>
+      </details>
+      <h2 id="ledger">Milestones</h2>
+      <div class="picker">
+        <label
+          >Show<select id="type">
+            <option value="action">First actions</option>
+            <option value="open">New options</option>
+            <option value="result">First results</option>
+            <option value="control">New controls</option>
+            <option value="build">All project levels</option>
+            <option value="unused">Opened, never started</option>
+            <option value="all">Full timeline</option>
+          </select></label
+        >
+        <label
+          >Stage<select id="stage">
+            <option value="">All stages</option>
+          </select></label
+        >
+      </div>
+      <label class="search"
+        >Find<input id="search" type="search" placeholder="Home, Trainer, Life 2…"
+      /></label>
+      <p id="description"></p>
+      <p id="count" aria-live="polite"></p>
+      <table aria-labelledby="ledger">
+        <thead>
+          <tr>
+            <th>At</th>
+            <th>Gap</th>
+            <th>Life</th>
+            <th>Event</th>
+          </tr>
+        </thead>
+        <tbody id="events"></tbody>
+      </table>
+    </main>
+  </body>
+</html>

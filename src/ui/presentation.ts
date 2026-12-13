@@ -1,4 +1,4 @@
-import { projectTitle } from '../../content/names.js';
+import { projectTitle, stages } from '../../content/names.js';
 import type { Definition, State } from '../game/model.js';
 import { nextProjectLevel } from '../game/state.js';
 import { village } from '../../content/village.js';
@@ -36,7 +36,6 @@ const badgePaths = {
   INT: 'M12 6Q7 3 2 4v14q5-1 10 2 5-3 10-2V4q-5-1-10 2v14',
   CHA: 'M7 18 3 21V7q0-3 3-3h12q3 0 3 3v8q0 3-3 3Z M12 7q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4Z',
 };
-export const stages = ['Village', 'Plateau', 'Valley', 'Districts', 'City'];
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const fmt = (n: number) => formatter.format(n);
 export function duration(months: number) {
@@ -136,7 +135,7 @@ export function activityHint(id: string) {
   if (a.benefit) return a.benefit;
   if (a.opensTier) return 'Unlock ' + stages[a.opensTier];
   if (a.capacity) return '+' + fmt(a.capacity.amount) + ' ' + a.capacity.kind;
-  if (a.worker) return 'Faster builds this life';
+  if (a.worker) return '+' + fmt(village.workers[a.worker].quality) + ' build steps/mo · this life';
   const gear = village.activities[a.grantsItem ?? id].equipment;
   if (gear) {
     const effect = typeof gear.effect === 'string' ? gear.effect : gear.effect.join(' and ');

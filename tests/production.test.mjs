@@ -4,10 +4,12 @@ import { allocate } from '../dist/src/game/flows.js';
 import { newWorld, beginLife, finishLife } from '../dist/src/game/state.js';
 import { advance } from '../dist/src/game/simulation.js';
 import { start, equip, setDefault } from '../dist/src/game/commands.js';
-import { quote } from '../dist/src/game/planning.js';
+import { viewActions } from '../dist/src/game/planning.js';
+import { quote } from '../dist/src/game/production.js';
 import { village } from '../dist/content/village.js';
 import { readVillageSave } from '../dist/src/save.js';
 
+const from = (sources) => (material) => sources[material];
 const close = (a, b) => assert(Math.abs(a - b) < 1e-8, String(a) + ' != ' + b);
 test('Changing the default updates the matching support without starting a new activity', () => {
   const s = newWorld(village, () => 0.25);
@@ -26,7 +28,7 @@ test('costs per step conserve materials at different raw speeds', () => {
     [4, 50],
     [8, 37.5],
   ]) {
-    const plan = allocate({ use: { wood: 5 * speed } }, { wood: { make: { wood: 20 } } });
+    const plan = allocate({ use: { wood: 5 * speed } }, from({ wood: { make: { wood: 20 } } }));
     close(100 / (speed * plan.main), time);
     close(plan.supports.wood * time * 20, 500);
   }
@@ -35,20 +37,20 @@ test('costs per step conserve materials at different raw speeds', () => {
 test('supports cover a viable cycle and reject an unviable one', () => {
   const valid = allocate(
     { use: { gold: 20, stamina: 30 } },
-    {
+    from({
       gold: { make: { gold: 60 }, use: { stamina: 30 } },
       stamina: { make: { stamina: 120 }, use: { gold: 12 } },
-    },
+    }),
   );
   assert(valid);
   close(valid.main + valid.supports.gold + valid.supports.stamina, 1);
   assert.equal(
     allocate(
       { use: { gold: 1 } },
-      {
+      from({
         gold: { make: { gold: 1 }, use: { stamina: 1 } },
         stamina: { make: { stamina: 1 }, use: { gold: 1 } },
-      },
+      }),
     ),
     null,
   );
@@ -91,4 +93,18 @@ test('retained construction progress, one tool, purchase recipe and a viable met
   finishLife(s);
   beginLife(village, s, () => 0.25);
   assert(!s.life.equipped.tool);
+});
+
+test('Clinic lists the missing default and becomes runnable with market herbs', () => {
+  const s = newWorld(village);
+  s.city.tier = 1;
+  s.city.levels.market = 1;
+  s.city.unlocks.push('herbalist');
+  const row = () => viewActions(village, s, 'town').find((a) => a.id === 'clinic');
+  assert.equal(row().reason, 'Set default · Buy herbs.');
+  assert(!start(village, s, 'clinic'));
+  assert.equal(s.notice, row().reason);
+  assert(setDefault(village, s, 'buy.herb'));
+  assert.equal(row().reason, '');
+  assert(start(village, s, 'clinic'));
 });

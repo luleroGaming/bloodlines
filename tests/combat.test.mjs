@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { newWorld } from '../dist/src/game/state.js';
 import { advance } from '../dist/src/game/simulation.js';
 import { start, setDefault } from '../dist/src/game/commands.js';
-import { quote } from '../dist/src/game/planning.js';
+import { activeProgress } from '../dist/src/game/planning.js';
+import { quote } from '../dist/src/game/production.js';
 import { encounter, attack, retreat } from '../dist/src/game/combat.js';
 import { village } from '../dist/content/village.js';
 
@@ -76,4 +77,28 @@ test('An injured boar victory gives lower net gold than a clean victory', () => 
     injured = income(true);
   assert(clean.hunt > clean.manual);
   assert(injured.hunt < injured.manual);
+});
+
+test('Injury cannot strand a hero whose inn bill relies on hunting', () => {
+  const s = newWorld(village, () => 0.25);
+  s.city.levels.inn = 1;
+  s.city.levels['forest.deep'] = 1;
+  assert(encounter(village, s, 'boar'));
+  s.life.combat.hero.damage = 20;
+  attack(village, s, () => 0);
+  assert(setDefault(village, s, 'job.hunt'));
+  assert(setDefault(village, s, 'rest.inn'));
+  assert(encounter(village, s, 'spar'));
+  attack(village, s, () => 1);
+  attack(village, s, () => 0);
+  retreat(village, s);
+  assert(s.life.recovery);
+  assert.match(quote(village, s, 'rest.inn').reason, /Manual labor/);
+  const eta = activeProgress(village, s).months;
+  assert(eta > 0);
+  assert(Math.abs(advance(village, s, 10, () => 0.25) - eta) < 1e-8);
+  assert.equal(s.life.recovery, null);
+  assert.equal(s.support.stamina, 'rest.inn');
+  assert.equal(s.support.gold, 'job.hunt');
+  assert.equal(quote(village, s, 'rest.inn').reason, '');
 });

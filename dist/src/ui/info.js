@@ -3,9 +3,9 @@ import { attackMs, village } from '../../content/village.js';
 import { attributeProgress, capacity, lifespanBreakdown } from '../game/state.js';
 import { heroFighter } from '../game/combat.js';
 import { isProject } from '../game/eligibility.js';
-import { projectTitle } from '../../content/names.js';
+import { projectTitle, stages } from '../../content/names.js';
 import { attributes, materials } from '../game/model.js';
-import { actionLabel, activityIcons, activityTitle, attributeBadge, attributeNames, combatBadge, combatStats, duration, element, fmt, materialIcons, materialNames, stages, text, } from './presentation.js';
+import { actionLabel, activityIcons, activityTitle, attributeBadge, attributeNames, combatBadge, combatStats, duration, element, fmt, materialIcons, materialNames, text, } from './presentation.js';
 let masteryOpen = false;
 export function renderHistory(screen, state) {
     const history = element('section', '', 'history');
@@ -128,6 +128,8 @@ export function renderGlossary(screen) {
     screen.append(element('h3', 'Pinned estimate'));
     text(screen, '🏋️ + 🔨 · Train, then build. Total includes both.');
     text(screen, '− Time saved · + Extra time');
+    text(screen, 'Crew · Extra steps per month of building. Supplies still take time.');
+    text(screen, 'On death · Half of unfinished builds worked on this life carries over. Unfinished exploration resets.');
     text(screen, 'XP/mo · XP per game month, including support work.');
 }
 export function renderHero(screen, state) {
@@ -172,7 +174,9 @@ export function renderHero(screen, state) {
     if (state.life.owned.length) {
         screen.append(element('h3', 'Gear'));
         const worn = Object.values(state.life.equipped);
+        const gear = element('ul', '', 'icon-key');
         for (const id of state.life.owned)
-            text(screen, activityTitle(id) + (worn.includes(id) ? ' · equipped' : ''));
+            gear.append(element('li', activityTitle(id) + (worn.includes(id) ? ' · equipped' : '')));
+        screen.append(gear);
     }
 }

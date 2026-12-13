@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newWorld, capacity, beginLife, finishLife, finishedThisLife } from '../dist/src/game/state.js';
 import { advance } from '../dist/src/game/simulation.js';
 import { start } from '../dist/src/game/commands.js';
-import { viewActions } from '../dist/src/game/eligibility.js';
+import { viewActions } from '../dist/src/game/planning.js';
 import { village } from '../dist/content/village.js';
 import { readVillageSave } from '../dist/src/save.js';
 

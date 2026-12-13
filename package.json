@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "balance": "npm run build && node scripts/balance/report.mjs",
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --dev",
     "preview": "node scripts/preview.mjs",

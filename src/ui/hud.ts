@@ -42,12 +42,11 @@ export function renderStatus(state: State, speed: number, paused: boolean, saveF
   showNotice(state, saveFailed);
   const recovery = state.life.recovery;
   const active = state.active;
-  const remaining = Math.max(0, recovery ? recovery.until - state.city.time : 0);
   const plan = activeProgress(village, state);
   const progress = $('active-progress') as HTMLProgressElement;
   const target = active?.target;
   const months = plan?.months;
-  progress.hidden = months == null;
+  progress.hidden = !plan?.bar;
   $('time-left').textContent = months == null ? '' : countdown(months, speed);
   if (plan?.bar) {
     progress.max = plan.bar.max;
@@ -59,7 +58,9 @@ export function renderStatus(state: State, speed: number, paused: boolean, saveF
       ? 'Healing'
       : active
         ? actionLabel(village, state, active.id)
-        : 'Idle';
+        : state.city.time === 0
+          ? 'Actions · Train to build faster.'
+          : 'Idle';
   $('active-title').textContent = title;
   $('active-detail').textContent =
     plan?.reason ||
@@ -70,8 +71,6 @@ export function renderStatus(state: State, speed: number, paused: boolean, saveF
         : active
           ? 'Ongoing'
           : '');
-  if (recovery)
-    $('active-detail').textContent = fmt(recovery.remaining) + ' rest · ' + duration(remaining) + ' min.';
   $('pause').hidden = !(state.life.combat || active || recovery);
   $('pause').textContent = paused ? '▶' : 'Ⅱ';
   $('pause').title = paused ? 'Resume' : 'Pause';

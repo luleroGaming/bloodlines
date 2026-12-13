@@ -21,6 +21,7 @@ try {
   });
   await cp(join(root, 'public'), output, { recursive: true });
   if (devBuild) {
+    await cp(join(root, 'docs', 'balance'), join(output, 'balance'), { recursive: true });
     await writeFile(join(output, 'src', 'build-info.js'), 'export const devBuild = true;\n');
   }
 

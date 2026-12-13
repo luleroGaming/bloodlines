@@ -22,7 +22,12 @@ export function blocked(def: Definition, state: State, id: string, mode: Mode, c
 export function missingRequirements(def: Definition, state: State, a: Activity, c: Context, mode?: Mode) {
   const missing: string[] = [];
   if (a.guild && !state.city.guildAllowed && state.city.population < def.guildPopulation)
-    missing.push(def.guildPopulation + ' people');
+    missing.push(
+      def.guildPopulation.toLocaleString('en-US') +
+        ' people (' +
+        (def.guildPopulation - state.city.population).toLocaleString('en-US') +
+        ' more)',
+    );
   if ((a.tier ?? 0) > c.tier) {
     const expansion = Object.values(def.activities).find((activity) => activity.opensTier === a.tier);
     missing.push(expansion?.title ?? 'Tier ' + a.tier);
@@ -73,13 +78,4 @@ export function visibleActivity(def: Definition, state: State, id: string, c = c
   )
     return false;
   return !completionReason(state, id, a, c.tier);
-}
-export function viewActions(def: Definition, state: State, group?: Activity['group']) {
-  const c = context(def, state);
-  return Object.entries(def.activities)
-    .filter(([id, a]) => (!group || a.group === group) && visibleActivity(def, state, id, c))
-    .map(([id, a]) => {
-      const mode = availableModes(def, state, id, c)[0] ?? (Object.keys(a.modes)[0] as Mode);
-      return { id, group: a.group, mode, reason: blocked(def, state, id, mode, c) };
-    });
 }

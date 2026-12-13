@@ -55,7 +55,7 @@
 #notice:not(:empty) + #active-title { display: none; }
 #routine:has(.activity-controls button:not([hidden])) #notice { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab-row:not([hidden]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: .25rem; flex: none; }
-.village-actions { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap: .3rem; margin-block: .45rem; }
+.village-actions { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,8.1rem),1fr)); gap: .3rem; margin-block: .45rem; }
 .village-actions:first-child { margin-top: 0; }
 .village-actions button { min-height: 48px; padding: .3rem; line-height: 1.15; }
 .village-actions .icon-action {
@@ -94,6 +94,7 @@
     grid-template-rows: auto minmax(0,1fr);
   }
   #action-panel:not([hidden]) { grid-area: 1 / 2 / 3; border-top: 0; border-left: 2px solid var(--forest); padding: .25rem .4rem; }
+  .village:has(#action-panel:not([hidden])) .mast-inner { grid-template-columns: 1fr 3.25rem 4.7rem 44px; }
   .village:has(#action-panel:not([hidden])) .game-name { font-size: .65rem; }
   .village:has(#action-panel:not([hidden])) h1 { font-size: 1rem; }
 }
@@ -121,7 +122,10 @@
 #action-buttons button { flex: none; white-space: nowrap; }
 #action-buttons button:first-child { font-size: .875rem; }
 #action-buttons button:first-child svg { fill: currentColor; }
-.village .combat-log { font-variant-numeric: tabular-nums; min-height: 10rem; }
+.combat-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; background: var(--panel); }
+.combat-head h2 { font-size: 1.4rem; }
+.combat-log { list-style: none; padding: 0; margin: .5rem 0 0; line-height: 1.5; font-size: .875rem; color: var(--muted); }
+.combat-log li:first-child { color: var(--ink); font-weight: 650; }
 
 .tab-row button {
   min-width: 0;
@@ -163,6 +167,7 @@
 .comparison .time-saved { color: #17632d; }
 .comparison .time-added { color: #992b20; }
 @media (max-width: 350px) {
+  .village-actions .icon-action { font-size: .8125rem; padding-inline: .2rem; }
   .project-preview { padding-inline: .15rem; }
   .comparison { gap: .2rem; }
 }

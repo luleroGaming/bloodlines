@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { village } from '../../dist-dev/content/village.js';
+import { encounter, attack } from '../../dist-dev/src/game/combat.js';
 import { newWorld } from '../../dist-dev/src/game/state.js';
 import { createPreviewServer } from '../../scripts/preview.mjs';
 
@@ -45,6 +46,11 @@ for (const [width, height] of [
 ]) {
   test(`Pin, train and inspect Info at ${width} × ${height}`, async (t) => {
     const { page, tap } = await phone(t, width, height);
+    const columns = await page
+      .locator('.village-actions')
+      .first()
+      .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    assert.equal(columns, 2);
     await tap('Woodshed');
     await page.getByText('Requires Home II.').waitFor();
     await tap('Close');
@@ -132,4 +138,76 @@ test('Recruiting compares the selected project, then follows a pin', async (t) =
   await page.locator('.comparison').getByText('Home I').waitFor();
   assert.equal(await page.locator('.project-preview select').count(), 0);
   assert(await page.locator('.comparison').evaluate((row) => row.scrollWidth <= row.clientWidth));
+});
+
+test('Flee and latest turn stay visible after a long fight', async (t) => {
+  const state = newWorld(village);
+  encounter(village, state, 'spar');
+  for (let i = 0; i < 11; i++) attack(village, state, () => 1);
+  attack(village, state, () => 0);
+  const { page, tap } = await phone(t, 320, 568, state);
+  const flee = page.getByRole('button', { name: 'Flee' });
+  const { y, height } = await flee.boundingBox();
+  assert(y >= 0 && y + height < 568);
+  assert.equal(await page.locator('.combat-log li').first().innerText(), state.life.combat.events.at(-1));
+  await tap('Flee');
+  await page.getByRole('button', { name: 'Village', exact: true }).waitFor();
+});
+
+test('Progression report filters and timing fit a small phone', async (t) => {
+  const { page } = await phone(t, 320, 568);
+  await page.goto(url + '/balance/');
+  const entries = page.locator('#events tr');
+  await entries.first().waitFor();
+  const first = await entries.count();
+  assert(first > 20);
+  await page.selectOption('#type', 'all');
+  assert((await entries.count()) > first);
+  await page.fill('#search', 'Guild founded');
+  assert.equal(await entries.count(), 1);
+  const finish = () => entries.first().locator('td').first().textContent();
+  const initial = await finish();
+  await page.selectOption('#delay', '3');
+  assert.notEqual(await finish(), initial);
+  await page.selectOption('#route', 'Builder');
+  assert.equal(await entries.count(), 1);
+  await page.fill('#search', '');
+  await page.selectOption('#stage', 'Plateau');
+  assert((await entries.count()) > 0);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test('Short landscape keeps the target field, pin comparison, header and tabs reachable', async (t) => {
+  const state = newWorld(village);
+  state.pinned = 'home';
+  state.city.mastery['train.str'] = 40;
+  const { page, tap } = await phone(t, 568, 320, state);
+  await tap('Actions');
+  await tap('Lift');
+  await tap('Target');
+  await page.getByLabel('Target level').fill('5');
+  for (const selector of [
+    '.mast',
+    '#routine',
+    '#tabs',
+    '.comparison',
+    '#action-details',
+    '#action-buttons',
+  ]) {
+    const box = await page.locator(selector).boundingBox();
+    assert(
+      box &&
+        box.width > 0 &&
+        box.y >= 0 &&
+        box.x >= 0 &&
+        box.x + box.width <= 568 &&
+        box.y + box.height <= 320,
+      selector,
+    );
+  }
+  await tap('Start to target');
+  assert(await page.locator('footer').isVisible());
+  await tap('Village');
+  assert(await page.locator('footer').isHidden());
+  assert(await page.getByRole('button', { name: 'Pause' }).isVisible());
 });

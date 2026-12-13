@@ -1,6 +1,5 @@
 import { village } from '../../content/village.js';
-import { viewActions } from '../game/eligibility.js';
-import { projectComparison } from '../game/planning.js';
+import { viewActions, projectComparison } from '../game/planning.js';
 import type { State, Choice } from '../game/model.js';
 import { actionLabel, activityIcons, duration, element, text } from './presentation.js';
 

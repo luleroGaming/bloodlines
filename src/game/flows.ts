@@ -22,19 +22,19 @@ function solve(matrix: number[][], rhs: number[]) {
   return rows.map((row) => row[rows.length]);
 }
 
-export function allocate(main: Flow, supports: Partial<Record<Material, Flow>>) {
-  const used: Material[] = [];
+export function allocate(main: Flow, sourceFor: (id: Material) => Flow | undefined) {
+  const supports: Partial<Record<Material, Flow>> = {};
   const pending = materials.filter((id) => net(main, id) < 0);
   for (let i = 0; i < pending.length; i++) {
     const id = pending[i];
-    if (used.includes(id) || Number(main.make?.[id]) > 0) continue;
-    const source = supports[id];
+    if (Number(main.make?.[id]) > 0) continue;
+    const source = sourceFor(id);
     if (!source || net(source, id) <= 0) return null;
-    used.push(id);
+    supports[id] = source;
     for (const input of materials)
       if (net(source, input) < 0 && !pending.includes(input)) pending.push(input);
   }
-  used.sort();
+  const used = (Object.keys(supports) as Material[]).sort();
   const columns = used.map((id) => supports[id]!);
   const rows = materials.map((id) => ({
     coeff: columns.map((flow) => net(flow, id)),

@@ -19,6 +19,12 @@ Saves live in browser storage. Each origin has separate release and development 
 
 Run `npm run test:phone` to build the dev game and test touch controls in isolated browser contexts. It starts a temporary server on a free port and does not use your playtest save. The checks use installed Edge on Windows and Chrome elsewhere. Set `BLOODLINES_BROWSER` to `msedge` or `chrome` to choose another installed browser. The Pages workflow runs the browser-free tests. Check a physical phone for the on-screen keyboard, browser chrome and text scaling.
 
+## Balance review
+
+[Open the interactive timeline](https://lulerogaming.github.io/bloodlines/balance/) or read [the progression audit](docs/Progression.md). Both reveal the full route to the guild. For a first playthrough, start with the checklist below.
+
+Run `npm run balance` to build the release, replay the fixed seeds and refresh `docs/balance/data.js`. Then run `npm run build:dev` and `npm run preview -- --dev` to [inspect it locally](http://127.0.0.1:8002/balance/). The report works independently of playtest saves. Pages publishes the checked-in study with the dev game.
+
 ## Project notes
 
 - [First run to the guild and what to review afterward](docs/Playthrough.md)

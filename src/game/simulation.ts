@@ -12,7 +12,7 @@ import {
 } from './state.js';
 import { refreshGuild, demographicTick } from './town.js';
 import { isProject } from './eligibility.js';
-import { progressSlot, quote } from './planning.js';
+import { progressSlot, quote, recoveryPlan } from './production.js';
 import { startReason } from './commands.js';
 import { projectTitle } from '../../content/names.js';
 import { attributes } from './model.js';
@@ -54,12 +54,12 @@ export function advance(def: Definition, state: State, months: number, rng = Mat
   ) {
     const active = state.active,
       recovery = state.life.recovery;
-    const recoverySource = recovery && recovery.remaining > eps ? state.support.stamina : undefined;
-    const plan = recoverySource
-      ? quote(def, state, recoverySource)
-      : active
-        ? quote(def, state, active.id, active.mode)
-        : null;
+    const plan =
+      recovery && recovery.remaining > eps
+        ? recoveryPlan(def, state)
+        : active
+          ? quote(def, state, active.id, active.mode)
+          : null;
     if (plan?.reason || (recovery && recovery.remaining > eps && (!plan || !(plan.net! > eps)))) {
       stopActivity(state);
       recordNotice(state, plan?.reason || 'Check rest.');

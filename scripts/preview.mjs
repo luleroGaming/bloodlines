@@ -14,7 +14,7 @@ export async function createPreviewServer(devBuild) {
       const url = new URL(request.url, 'http://localhost');
       const path = resolve(
         directory,
-        '.' + decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname),
+        '.' + decodeURIComponent(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname),
       );
       const type = types[extname(path)];
       if (!path.startsWith(directory + sep) || !type || !(await stat(path)).isFile()) {

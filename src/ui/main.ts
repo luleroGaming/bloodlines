@@ -1,12 +1,12 @@
-import { projectTitle } from '../../content/names.js';
+import { renderCombat, renderOutcome } from './outcomes.js';
 import { attackMs, monthMs, village } from '../../content/village.js';
 import { advance } from '../game/simulation.js';
 import { attack, encounter, retreat } from '../game/combat.js';
-import { beginLife, finishedThisLife, newWorld, stopActivity } from '../game/state.js';
+import { beginLife, newWorld, stopActivity } from '../game/state.js';
 import { equip, setDefault, start } from '../game/commands.js';
 import { renderActivities, supportButton } from './activity-list.js';
 import type { Choice } from '../game/model.js';
-import { control, duration, element, fmt, text } from './presentation.js';
+import { control } from './presentation.js';
 import { openAction } from './panel.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createStepRuntime } from '../runtime.js';
@@ -82,46 +82,23 @@ function renderScreen() {
     node.setAttribute('aria-current', String(node.textContent === infoView));
   for (const node of document.querySelectorAll<HTMLButtonElement>('[data-tab]'))
     node.setAttribute('aria-current', String(node.dataset.tab === tab));
-  if (state.city.finished) {
-    screen.append(element('h2', 'Guild founded!'));
-    text(
-      screen,
-      fmt(state.city.population) +
-        ' people · ' +
-        state.life.number +
-        ' lives · ' +
-        duration(state.city.time) +
-        '.',
-    );
-    renderHistory(screen, state);
-    return;
+  if (state.city.finished || state.life.ended) {
+    return renderOutcome(screen, state, () => {
+      if (beginLife(village, state)) {
+        tab = 'village';
+        screen.scrollTop = 0;
+        redraw();
+      }
+    });
   }
   if (state.life.combat) {
-    renderCombat(screen);
-    return;
+    return renderCombat(screen, state.life.combat, () => {
+      retreat(village, state);
+      fight.stop();
+      if (state.life.recovery) routine.resume(performance.now());
+      redraw();
+    });
   }
-  if (state.life.ended) {
-    const summary = element('section', '', 'life-summary');
-    summary.append(element('h2', "You're DEAD!"));
-    const finished = Array.from(finishedThisLife(state), ([id, level]) =>
-      projectTitle(village.activities[id], level),
-    );
-    text(summary, 'Finished projects · ' + (finished.join(' · ') || 'None'));
-    summary.append(
-      control('Next life · ' + (state.life.number + 1), () => {
-        if (beginLife(village, state)) {
-          tab = 'village';
-          screen.scrollTop = 0;
-          redraw();
-        }
-      }),
-    );
-    screen.append(summary);
-    screen.scrollTop = 0;
-    renderHistory(screen, state);
-    return;
-  }
-
   if (tab === 'info') {
     if (infoView === 'Logs') return renderHistory(screen, state);
     if (infoView === 'Glossary') return renderGlossary(screen);
@@ -136,7 +113,10 @@ function renderScreen() {
     encounter(id) {
       const now = performance.now();
       withRoutinePaused(now, () => {
-        if (encounter(village, state, id)) fight.start(now);
+        if (encounter(village, state, id)) {
+          screen.scrollTop = 0;
+          fight.start(now);
+        }
       });
       redraw();
     },
@@ -169,33 +149,6 @@ function beginActivity(choice: Choice) {
   const started = withRoutinePaused(now, () => start(village, state, choice.id, choice.mode, choice));
   if (started) routine.resume(now);
   return started;
-}
-function renderCombat(screen: HTMLElement) {
-  const c = state.life.combat!;
-  screen.append(element('h2', village.encounters[c.id].title));
-  text(
-    screen,
-    'Hero ' + c.hero.hp + '/' + c.hero.max + ' HP · Foe ' + c.enemy.hp + '/' + c.enemy.max + ' HP',
-  );
-  text(
-    screen,
-    'Damage ' + c.hero.damage + ' · Hit ' + fmt(c.hero.accuracy * 100) + '% · Armor ' + c.hero.armor,
-  );
-  const log = element('div', '', 'combat-log');
-  for (const line of c.events) text(log, line);
-  screen.append(
-    log,
-    control(
-      'Flee',
-      () => {
-        retreat(village, state);
-        fight.stop();
-        if (state.life.recovery) routine.resume(performance.now());
-        redraw();
-      },
-      true,
-    ),
-  );
 }
 
 for (const view of infoViews) {

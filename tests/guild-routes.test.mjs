@@ -12,7 +12,7 @@ import {
 } from '../dist/src/game/state.js';
 import { advance } from '../dist/src/game/simulation.js';
 import { start } from '../dist/src/game/commands.js';
-import { quote } from '../dist/src/game/planning.js';
+import { quote } from '../dist/src/game/production.js';
 import { encounter, attack } from '../dist/src/game/combat.js';
 
 test('A typical founder needs preparation for construction and can earn two upgrades', () => {

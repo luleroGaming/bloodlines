@@ -13,9 +13,15 @@
 - Game logic lives in `src/game/` and browser code in `src/ui/`, with clock utilities in `src/runtime.ts` and browser assets in `public/`. Use these boundaries to decide where code belongs as the modules evolve.
 - Use the [first-life playtest notes](docs/Bloodlines-First-Life-Playtest.md) for current intent and acceptance checks. [Growing Alderford](docs/proposals/Growing-Alderford.md) describes a proposed founder arc.
 
+## Design review
+
+- Review the player decision behind a change. State what becomes possible, what it costs and what the next life keeps. Count every permanent gain as a project, including discoveries. A founder should be able to earn one substantial build with modest preparation. Two should reward planning. Quick scouting can reveal a bigger commitment.
+- Prefer clear choices over extra controls. Follow the [UI guidelines](docs/Bloodlines-UI-Guidelines.md). Keep future ideas in proposals and distinguish measured results from design targets.
+- Compare the time to the first new option with the time to its first use. Check long gaps and clusters, the role of population between thresholds, and whether waiting involves a useful decision. Use [the progression study](docs/Progression.md) as a reference.
+
 ## Verification
 
-- Run relevant tests after changes. Check affected phone UI interactions at a phone-width viewport. For first-life balance work, report the scenarios tested and use the guild routes to verify reachability across lives.
+- Run relevant tests after changes. Capture and inspect screenshots before and after UI changes. Include affected early and late states at 320 and 360 CSS pixels, plus short landscape for layout changes. Exercise controls and check for overflow. For first-life balance work, report the scenarios tested and use the guild routes to verify reachability across lives. After pacing changes, regenerate the timeline with `npm run balance` and reconcile the written analysis.
 
 ## Saves and builds
 

@@ -1,5 +1,9 @@
 # Bloodlines UI guidelines
 
+## What earns space
+
+A player should see what changes, how long it takes, what affects it and what survives death. Lead with the payoff. “Tap spring → life +1 yr” tells the player what the discovery enables. Repeating “Explore Spring” under Spring wastes a row. Prefer short English, familiar verbs on actions and nouns on choices. Group related numbers and give changing values enough space for the longest likely case.
+
 ## Navigation
 
 Keep Village, Actions, Explore and Info visible during normal play. Skip duplicate screen headings. Use short English labels and lead activity details with the benefit. Make any required follow-up work clear.
@@ -23,8 +27,12 @@ Use icons when they save substantial space, represent something repeated across 
 
 ## Phone layout
 
-Keep the clock, progress strip and tabs stable as numbers change. Show brief notices in the progress strip. Reserve space for the countdown. Keep controls reachable while the game list scrolls.
+Use two equal columns at 320px with the default text size. Preserve at least 44px touch targets on activity controls, including the default star. Keep Flee in view above recent turns, newest first. Keep the clock, progress strip and tabs stable as numbers change. Show brief notices in the progress strip. Reserve space for the countdown. Keep controls reachable while the game list scrolls.
 
 Activity details stay open after Start. Keep all buttons on the title row, with the primary action first and Close last. Reveal target fields below that row on demand. Keep all details visible without internal scrolling. When fewer than two activity rows fit, let the panel replace the list. Switching tabs closes details without stopping work. Tapping the current tab closes details only when they replace the list.
 
-Check at 320px and 360px wide, including with a pinned project, long labels and an open footer. See the [first-life playtest checks](Bloodlines-First-Life-Playtest.md).
+## Review the rendered result
+
+Capture the same states before and after a change. Look at the images at phone scale before reading selectors. Scan for the first useful action, clipped names, unused rows, competing highlights and text that jumps when a number changes. A passing width check can still leave an entire column empty or an important control below the fold.
+
+At 320×568 and 360×740, inspect a fresh world and a crowded later one. Include pinned training, a locked project, long activity names, a full combat log and inheritance. Try a short landscape viewport with the target editor open. Check touch, keyboard focus and the actual screen after starting or finishing work. See the [playtest checks](Bloodlines-First-Life-Playtest.md).

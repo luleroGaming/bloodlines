@@ -1,7 +1,7 @@
 import { eps, threshold, nextLevel, attributeLevel, deathAge, levels, recordNotice, mastery, stopActivity, finishLife, } from './state.js';
 import { refreshGuild, demographicTick } from './town.js';
 import { isProject } from './eligibility.js';
-import { progressSlot, quote } from './planning.js';
+import { progressSlot, quote, recoveryPlan } from './production.js';
 import { startReason } from './commands.js';
 import { projectTitle } from '../../content/names.js';
 import { attributes } from './model.js';
@@ -41,9 +41,8 @@ export function advance(def, state, months, rng = Math.random) {
         !state.life.combat &&
         (state.active || state.life.recovery)) {
         const active = state.active, recovery = state.life.recovery;
-        const recoverySource = recovery && recovery.remaining > eps ? state.support.stamina : undefined;
-        const plan = recoverySource
-            ? quote(def, state, recoverySource)
+        const plan = recovery && recovery.remaining > eps
+            ? recoveryPlan(def, state)
             : active
                 ? quote(def, state, active.id, active.mode)
                 : null;

@@ -16,3 +16,5 @@ export const materialNames = {
   metal: 'Metal',
   herb: 'Herbs',
 };
+
+export const stages = ['Village', 'Plateau', 'Valley', 'Districts', 'City'];

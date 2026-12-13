@@ -1,7 +1,7 @@
 import { village } from '../../content/village.js';
 import { attributes } from '../game/model.js';
 import { remainingLife } from '../game/state.js';
-import { productionAttributes, quote } from '../game/planning.js';
+import { productionAttributes, quote } from '../game/production.js';
 import { actionIcon, attributeBadge, duration, element, fmt, timeShares, materialNames, text, } from './presentation.js';
 export function renderDetails(body, state, id, mode, choices, plan) {
     const data = village.activities[id];

@@ -2,7 +2,8 @@ import { validGoal } from './targets.js';
 import { materialNames } from '../../content/names.js';
 import { recordNotice } from './state.js';
 import { availableModes } from './eligibility.js';
-import { canPin, quote } from './planning.js';
+import { canPin } from './planning.js';
+import { quote } from './production.js';
 export function togglePin(def, state, id, mode) {
     if (!canPin(def, state, id, mode))
         return;
