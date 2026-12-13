@@ -53,7 +53,8 @@ export function createElapsedRuntime(monthMs, advance) {
     return {
         get paused() { return anchor === null; },
         get speed() { return speed; },
-        resume(now) { anchor = now; },
+        resume(now) { if (anchor === null)
+            anchor = now; },
         pause(now) { update(now); anchor = null; },
         stop() { anchor = null; },
         setSpeed(next, now) { update(now); speed = next; },

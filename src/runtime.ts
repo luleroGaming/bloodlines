@@ -56,7 +56,7 @@ export function createElapsedRuntime(monthMs:number, advance:(months:number)=>bo
   return {
     get paused(){return anchor===null;},
     get speed(){return speed;},
-    resume(now:number){anchor=now;},
+    resume(now:number){if(anchor===null)anchor=now;},
     pause(now:number){update(now);anchor=null;},
     stop(){anchor=null;},
     setSpeed(next:number,now:number){update(now);speed=next;},

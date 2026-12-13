@@ -6,7 +6,7 @@
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --dev",
     "preview": "node scripts/preview.mjs",
-    "test": "npm run build && node --test tests/content1*.test.mjs"
+    "test": "tsc -p tsconfig.game.json && npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.5.4"

@@ -1,11 +1,133 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {allocate} from '../dist/src/village/flows.js';
-import {newWorld, advance, start, capacity, beginLife, finishLife, progressOf, workerOutput, encounter, attack, viewActions, quote, equip, retreat, runSequence} from '../dist/src/village/game.js';
+import {allocate} from '../dist/src/game/flows.js';
+import {actionLabel,activityHint,timeShares} from '../dist/src/ui/presentation.js';
+import {newWorld,capacity,beginLife,finishLife,finishedThisLife} from '../dist/src/game/state.js';
+import {advance} from '../dist/src/game/simulation.js';
+import {start,equip,setDefault} from '../dist/src/game/commands.js';
+import {progressOf,workerOutput,quote,projectComparison} from '../dist/src/game/planning.js';
+import {encounter,attack,retreat} from '../dist/src/game/combat.js';
+import {viewActions} from '../dist/src/game/eligibility.js';
 import {village} from '../dist/content/village.js';
-import {readVillageSave} from '../dist/src/village/save.js';
+import {readVillageSave} from '../dist/src/save.js';
 
 const close = (a,b) => assert(Math.abs(a-b)<1e-8, String(a)+' != '+b);
+
+test('Upgrade labels show next level, respecting caps and capacity gains',()=>{
+ const s=newWorld(village,()=>.25);
+ const label=id=>actionLabel(village,s,id);
+ assert.equal(label('home'),'Home I');
+ s.city.levels.home=2;
+ assert.equal(label('home'),'Home III');
+ s.city.levels.home=3;
+ assert.equal(label('home'),'Home III');
+ s.city.tier=1;
+ assert.equal(label('home'),'Home IV');
+ assert.equal(label('farm.plateau'),'Plateau Farm I');
+ assert.equal(activityHint('farm.plateau'),'+10 food');
+ assert.equal(label('housing.plateau'),'Plateau Housing I');
+ assert.equal(activityHint('housing.plateau'),'+10 housing');
+ assert.equal(label('bench'),'Workbench');
+ s.city.tier=4;
+ s.city.levels.home=14;
+ assert.equal(label('home'),'Home XV');
+ s.city.levels.training=8;
+ assert.equal(label('training'),'Training ground IX');
+});
+
+test('Changing the default updates the matching support without starting a new activity',()=>{
+ const s=newWorld(village,()=>.25);
+ assert(start(village,s,'home'));
+ assert(!setDefault(village,s,'rest.inn'));
+ assert(!setDefault(village,s,'train.str'));
+ assert(setDefault(village,s,'job.farm'));
+ assert.deepEqual(s.support,{...village.defaults,gold:'job.farm'});
+ assert.equal(s.active.id,'home');
+ assert(quote(village,s,'home').parts.some(part=>part.id==='job.farm'));
+ assert.equal(readVillageSave(JSON.stringify(s),village).support.gold,'job.farm');
+});
+
+test('Life log keeps activity results across reload and clears only the log on succession',()=>{
+ const rng=()=>.25,s=newWorld(village,rng);
+ for(const id of ['spring.site','clearing']){
+   assert(start(village,s,id,'E'));
+   advance(village,s,80,rng);
+ }
+ assert.deepEqual(s.life.log.map(entry=>entry.message),['Found · Spring','Found · Clearing']);
+ assert(s.life.log[0].age<s.life.log[1].age);
+ const saved=readVillageSave(JSON.stringify(s),village);
+ assert.deepEqual(saved.life.log,s.life.log);
+ assert.deepEqual([...finishedThisLife(saved)],[['spring.site',1],['clearing',1]]);
+ s.life.log[0].age=-1;
+ assert.equal(readVillageSave(JSON.stringify(s),village),null);
+ finishLife(saved);
+ assert.equal(saved.life.log.at(-1).message,'Life over.');
+ assert(beginLife(village,saved,rng));
+ assert.equal(saved.life.log?.length??0,0);
+ assert.equal(finishedThisLife(saved).size,0);
+ assert.equal(saved.city.levels.clearing,1);
+ assert.equal(saved.city.levels['spring.site'],1);
+});
+
+test('Death summary lists each upgraded project once at its final level and excludes crew and partial work',()=>{
+ const rng=()=>.25,s=newWorld(village,rng);
+ s.city.levels.home=1;
+ for(const level of [2,3]){
+   s.city.progress.home=village.activities.home.effort(level)-1;
+   assert(start(village,s,'home'));
+   advance(village,s,10,rng);
+ }
+ assert(start(village,s,'recruit.helper','P'));
+ advance(village,s,50,rng);
+ assert(s.life.workers.includes('helper'));
+ assert(start(village,s,'workshop'));
+ advance(village,s,5,rng);
+ const worked=s.city.progress.workshop;
+ finishLife(s);
+ assert.deepEqual([...finishedThisLife(s)],[['home',3]]);
+ assert(beginLife(village,s,rng));
+ assert.equal(s.city.levels.home,3);
+ close(s.city.progress.workshop,worked/2);
+ assert.equal(finishedThisLife(s).size,0);
+});
+
+test('Pinned comparisons use remaining work and include preparation without changing the hero',()=>{
+ const s=newWorld(village,()=>.25);
+ s.pinned='home';
+ s.city.progress.home=50;
+ s.life.xp.STR=10;
+ const before=JSON.stringify(s);
+ const prep={id:'train.str',mode:'P',target:{attribute:'STR',level:2}};
+ const result=projectComparison(village,s,s.pinned,prep);
+ close(result.now,quote(village,s,'home').months);
+ close(result.preparation,10/quote(village,s,'train.str').xp.STR);
+ assert(result.saved>0);
+ const recruit=projectComparison(village,s,s.pinned,{id:'recruit.helper',mode:'P'});
+ close(recruit.preparation,quote(village,s,'recruit.helper','P').months);
+ assert(recruit.after<result.now);
+ assert.equal(JSON.stringify(s),before);
+ assert(start(village,s,'train.str'));
+ advance(village,s,result.preparation,()=>.25);
+ close(result.after,quote(village,s,'home').months);
+ close(result.saved,result.now-result.after-result.preparation);
+});
+
+test('A pinned site survives reload and succession and clears on completion',()=>{
+ const s=newWorld(village,()=>.25);
+ s.pinned='spring.site';
+ const loaded=readVillageSave(JSON.stringify(s),village);
+ finishLife(loaded);
+ assert(beginLife(village,loaded,()=>.25));
+ assert.equal(loaded.pinned,'spring.site');
+ const comparison=projectComparison(village,loaded,loaded.pinned,
+   {id:'train.run',mode:'P',target:{attribute:'END',level:2}});
+ assert(comparison.after<comparison.now && comparison.saved<0);
+ assert(start(village,loaded,loaded.pinned,'E'));
+ advance(village,loaded,30,()=>.25);
+ assert.equal(loaded.pinned,undefined);
+ s.pinned='train.str';
+ assert.equal(readVillageSave(JSON.stringify(s),village).pinned,undefined);
+});
 
 test('T02: costs per step conserve materials at different raw speeds', () => {
   for (const [speed,time] of [[4,50],[8,37.5]]) {
@@ -70,8 +192,7 @@ test('T03/T05: temporal cost shrinks with speed, and a principal producer is cou
 test('T07/T09/T10: fractional levels, persistent mastery and changed life estimate',()=>{
  const s=newWorld(village,()=>.25);
  s.life.xp.STR=19;
- assert(!start(village,s,'train.str','P',{target:{attribute:'STR',level:2}}));
- s.city.mastery['train.str']=12;
+ assert(!start(village,s,'train.str','P',{target:{attribute:'STR',level:3}}));
  assert(start(village,s,'train.str','P',{target:{attribute:'STR',level:2}}));
  advance(village,s,10,()=>.9);
  close(s.life.xp.STR,20);assert(!s.active);assert(s.city.time<1);
@@ -95,7 +216,7 @@ test('T11/T12: guarantees draw from open capacity and survive hero resets',()=>{
  advance(village,s,14,()=>.99);assert(s.city.unlocks.includes('instructor'));
 });
 
-test('T15/T16/T24: combat qualification, recovery, cooldown, retirement and sequence pause',()=>{
+test('T15/T16/T24: combat qualification, recovery, cooldown, retirement and hunting eligibility',()=>{
  const s=newWorld(village,()=>.25);
  s.city.levels['forest.deep']=1;
  assert(encounter(village,s,'boar'));
@@ -110,10 +231,8 @@ test('T15/T16/T24: combat qualification, recovery, cooldown, retirement and sequ
  assert(start(village,s,'rest.home'));advance(village,s,1,()=>.25);
  assert(encounter(village,s,'boar'));retreat(village,s);
  assert(!s.life.hunt);
- s.sequence=[{id:'job.hunt',mode:'P'}];
- assert(!runSequence(village,s));assert(!s.active);assert.match(s.notice,/Qualification/);
- s.sequence=[{id:'farm.village',mode:'P',support:{...s.support,gold:'job.hunt'}}];
- assert(!runSequence(village,s));assert(!s.active);assert.match(s.notice,/Séquence en pause/);
+ assert(!start(village,s,'job.hunt'));assert(!s.active);assert.match(s.notice,/boar victory/);
+ assert(!setDefault(village,s,'job.hunt'));
  assert.notEqual(s.support.gold,'job.hunt');
 });
 
@@ -148,10 +267,33 @@ test('T17/T18/T23: retained chantier progress, one tool, purchase recipe and a v
  finishLife(s);beginLife(village,s,()=>.25);assert(!s.life.equipped.tool);
 });
 
+test('Requirement messages follow content names, levels and every unmet prerequisite',()=>{
+ const s=newWorld(village,()=>.25);
+ const renamed={...village,activities:{...village.activities,home:{...village.activities.home,title:'Lodge'}}};
+ s.city.levels.home=1;
+ assert.equal(quote(renamed,s,'woodshed').reason,'Requires Lodge II.');
+ s.city.levels.home=2;
+ assert.equal(quote(renamed,s,'woodshed').reason,'');
+ assert.equal(quote(village,s,'forest.deep','E').reason,'Requires Clearing.');
+ assert.equal(quote(village,s,'recruit.carpenter','F').reason,'Requires Woodworker.');
+ assert.equal(quote(village,s,'recruit.mason','F').reason,'Requires Hill guard defeated.');
+ assert.equal(quote(village,s,'water').reason,'Requires Clear plateau.');
+ const plateau=()=>quote(village,s,'plateau').reason;
+ assert.match(plateau(),/Village Farm XII, Village Housing XII/);
+ s.city.levels['farm.village']=12;
+ assert.doesNotMatch(plateau(),/Food/);
+ assert.match(plateau(),/Housing/);
+ for(const a of Object.values(village.activities)){
+   for(const {prerequisite:id} of a.gate??[]){
+     if(id)assert(village.activities[id]||village.residents[id]||Object.values(village.encounters).some(e=>e.unlock===id),id);
+   }
+ }
+});
+
 test('Capped upgrades reappear at the next tier and locked prerequisites hide downstream projects',()=>{
  const s=newWorld(village,()=>.25);
  const action=id=>viewActions(village,s).find(row=>row.id===id);
- assert(action('woodshed').reason);
+ assert.equal(action('woodshed').reason,'Requires Home II.');
  assert(!action('quarters'));
  s.city.levels.home=3;
  assert(!action('home'));
@@ -228,7 +370,7 @@ test('Recruitment takes time, has separate gold and Charisma paths, and lasts fo
      assert(crew.months<solo.months);
    }
  }
- close(quote(village,s,'forest.deep','E').speed,quote(village,s,'forest.deep','E',0).speed);
+ close(quote(village,s,'clearing','E').speed,quote(village,s,'clearing','E',0).speed);
  assert.deepEqual(readVillageSave(JSON.stringify(s),village).life.workers,['helper']);
  s.life.workers.push('helper');
  assert.equal(readVillageSave(JSON.stringify(s),village),null);
@@ -236,4 +378,16 @@ test('Recruitment takes time, has separate gold and Charisma paths, and lasts fo
  assert.equal(workerOutput(village,s),0);
  assert(beginLife(village,s,rng));
  assert(start(village,s,id,'F'));
+});
+
+test('Every non-production activity explains its benefit, including purchased gear',()=>{
+ for(const [id,a] of Object.entries(village.activities)){
+   if(!a.output)assert(activityHint(id),id);
+   if(a.grantsItem)assert.equal(activityHint(id),activityHint(a.grantsItem));
+ }
+});
+
+test('Time split rounds to whole percentages totaling 100',()=>{
+ const rows=timeShares([.5244,.1836,.1545,.0927,.0448].map((weight,i)=>({weight,id:String(i)})));
+ assert.deepEqual(rows.map(row=>row.percent),[52,18,16,9,5]);
 });

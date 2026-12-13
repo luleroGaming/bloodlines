@@ -1,5 +1,5 @@
 ﻿<!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,49 +7,69 @@
   <title>Bloodlines · Content 1</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./village.css">
-  <script type="module" src="./src/village/ui.js"></script>
+  <script type="module" src="./src/ui/main.js"></script>
 </head>
 <body class="village">
   <header class="mast">
     <div class="shell mast-inner">
-      <h1>Bloodlines</h1>
+      <div class="game-name">
+        <h1>Bloodlines</h1>
+        <span id="life-number"></span> · <span id="clock-speed"></span>
+      </div>
+      <div class="life-stat">Age<strong id="age"></strong></div>
+      <div class="life-stat"><span id="life-label"></span><strong id="life-left"></strong></div>
       <details class="header-control village-settings">
-        <summary aria-label="Réglages">⚙︎</summary>
+        <summary aria-label="Settings">⚙︎</summary>
         <div class="header-menu">
-          <label id="dev-speed" hidden><input id="fast" type="checkbox"> Vitesse ×100</label>
-          <button type="button" class="quiet" id="reset">Réinitialiser</button>
+          <span id="elapsed"></span>
+          <label id="dev-speed" hidden><input id="fast" type="checkbox"> Speed ×100</label>
+          <button type="button" class="quiet" id="reset">Reset</button>
         </div>
       </details>
     </div>
   </header>
   <main class="shell village-main">
-    <div class="village-hud" id="hud"></div>
     <section class="activity" id="routine" aria-label="Routine">
-      <div><strong id="active-title">À l’arrêt</strong><p id="active-detail"></p>
-        <progress id="active-progress" aria-label="Progression de l’activité" hidden></progress></div>
+      <div>
+        <div id="notice" role="status"></div>
+        <strong id="active-title">Idle</strong>
+        <div id="progress-row">
+          <span id="active-detail"></span>
+          <span id="time-left" role="timer" aria-label="Real time left"></span>
+        </div>
+        <progress id="active-progress" aria-label="Progress" hidden></progress>
+      </div>
       <div class="activity-controls">
-        <button type="button" id="pause">Pause</button>
-        <button type="button" class="quiet" id="stop">Arrêter</button>
+        <button type="button" id="pause" aria-label="Pause">Ⅱ</button>
+        <button type="button" class="quiet" id="stop" aria-label="Stop" title="Stop">■</button>
       </div>
     </section>
-    <p id="notice" class="notice" role="status"></p>
-    <nav id="tabs" aria-label="Vues">
+    <nav id="tabs" class="tab-row" aria-label="Tabs">
       <button type="button" data-tab="town">Village</button>
-      <button type="button" data-tab="training">Activités</button>
-      <button type="button" data-tab="territory">Territoire</button>
-      <button type="button" data-tab="person">Héros</button>
+      <button type="button" data-tab="training">Actions</button>
+      <button type="button" data-tab="territory">Explore</button>
+      <button type="button" data-tab="person">Info</button>
     </nav>
-    <section id="screen" class="scene" aria-label="Contenu"></section>
+    <nav id="info-tabs" class="tab-row" aria-label="Info" hidden></nav>
+    <section id="screen" class="scene" aria-label="Content"></section>
   </main>
-  <dialog id="action-dialog" aria-labelledby="action-title">
-    <h2 id="action-title"></h2>
+  <footer id="action-panel" aria-labelledby="action-title" hidden>
+    <div class="action-head">
+      <h2 id="action-title"></h2>
+      <div id="action-buttons"></div>
+      <button type="button" class="quiet" id="pin" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3l7 7-3 1-4 5-1 5L3 11l5-1 5-4Z"/><path d="M8 16l-6 6"/></svg>
+      </button>
+      <button type="button" id="close-action" class="quiet" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </div>
     <div id="action-details"></div>
-    <form method="dialog" class="dialog-controls"><button type="submit" class="quiet">Fermer</button></form>
-  </dialog>
+  </footer>
   <dialog id="reset-dialog">
     <form method="dialog">
-      <h2>Réinitialiser le village ?</h2>
-      <div class="dialog-controls"><button value="cancel" class="quiet">Annuler</button><button value="reset">Réinitialiser</button></div>
+      <h2>Reset village?</h2>
+      <div class="dialog-controls"><button value="cancel" class="quiet">Cancel</button><button value="reset">Reset</button></div>
     </form>
   </dialog>
 </body>

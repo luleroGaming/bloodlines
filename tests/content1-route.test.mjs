@@ -1,13 +1,63 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {village as d} from '../dist/content/village.js';
-import {newWorld,advance,start,beginLife,attributeLevel,threshold,quote,encounter,attack,lifeEstimate,capacity} from '../dist/src/village/game.js';
+import {readVillageSave} from '../dist/src/save.js';
+import {newWorld,beginLife,attributeLevel,threshold,lifeEstimate,capacity} from '../dist/src/game/state.js';
+import {advance} from '../dist/src/game/simulation.js';
+import {start} from '../dist/src/game/commands.js';
+import {quote} from '../dist/src/game/planning.js';
+import {encounter,attack} from '../dist/src/game/combat.js';
+
+test('A typical founder needs preparation for construction and can earn two upgrades',()=>{
+ const rng=()=>.25; // Exactly the estimated lifespan
+ const work=(s,id,months=600)=>{
+   assert(start(d,s,id));
+   advance(d,s,months,rng);
+   s.active=null;
+ };
+ for(const id of ['home','workshop','training','bench','farm.village','housing.village']){
+   const s=newWorld(d,rng);
+   work(s,id);
+   assert(s.life.ended && !s.city.levels[id] && s.city.progress[id]>0,id);
+ }
+ const casual=newWorld(d,rng);
+ work(casual,'train.str',40);
+ work(casual,'home');
+ assert.equal(casual.city.levels.home,1);
+ assert(casual.city.time>300 && casual.city.time<480);
+ const prepared=newWorld(d,rng);
+ work(prepared,'train.str',40);
+ work(prepared,'train.dex',40);
+ work(prepared,'workshop');
+ work(prepared,'home');
+ assert.equal(prepared.city.levels.workshop,1);
+ assert.equal(prepared.city.levels.home,1);
+ assert(prepared.city.time>400 && prepared.city.time<480);
+});
+
+test('Quick scouting leads to a substantial expedition with inherited wood yield',()=>{
+ const rng=()=>.25,s=newWorld(d,rng);
+ const wood=()=>quote(d,s,'gather.wood').make.wood;
+ const base=wood();
+ assert(!start(d,s,'forest.deep','E'));
+ assert(start(d,s,'clearing','E'));
+ advance(d,s,60,rng);
+ assert(s.city.levels.clearing && s.city.time<40);
+ assert(start(d,s,'forest.deep','E'));
+ advance(d,s,600,rng);
+ assert(s.city.levels['forest.deep'] && s.city.time>300 && !s.life.ended);
+ assert(start(d,s,'rest.home'));
+ advance(d,s,600,rng);
+ assert(beginLife(d,s,rng));
+ assert.equal(wood(),base*1.7);
+});
 
 function foundGuild(useMarket){
+ const checkSave=()=>assert(readVillageSave(JSON.stringify(state),d),`Invalid save at month ${state.city.time}`);
  const rng=()=>.25,state=newWorld(d,rng);
  function restOfLife(){
    if(!state.life.ended){assert(start(d,state,'rest.home'));advance(d,state,1000,rng);}
-   assert(state.life.ended);assert(beginLife(d,state,rng));
+   assert(state.life.ended);checkSave();assert(beginLife(d,state,rng));
  }
  const train=(id,attr,target)=>{
    if(attributeLevel(state.life.xp[attr])>=target)return;
@@ -34,6 +84,7 @@ function foundGuild(useMarket){
      }
      assert(start(d,state,id,mode),id);
      advance(d,state,Math.max(1,quote(d,state,id,mode).months)+.01,rng);
+     checkSave();
      if(state.life.ended)assert(beginLife(d,state,rng));
    }
    assert((state.city.levels[id]??0)>=n,id+' failed at life '+state.life.number);
