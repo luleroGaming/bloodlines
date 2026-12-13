@@ -1,4 +1,5 @@
-import { attributeProgress, threshold, attributeLevel, levels, context } from './state.js';
+import { monthsToTarget } from './targets.js';
+import { attributeProgress, levels, context } from './state.js';
 import { blocked, availableModes, isProject } from './eligibility.js';
 import { factor } from '../../content/progression.js';
 import { allocate } from './flows.js';
@@ -23,10 +24,10 @@ export function productionAttributes(def, state, id, mode) {
         return [];
     const base = profile(c);
     const output = activity.output;
-    return attributes.filter(attribute => {
-        const improved = profile({ ...c, attr: key => c.attr(key) + (key === attribute ? 1 : 0) });
-        return (improved.speed ?? 0) > (base.speed ?? 0)
-            || (output !== undefined && (improved.make?.[output] ?? 0) > (base.make?.[output] ?? 0));
+    return attributes.filter((attribute) => {
+        const improved = profile({ ...c, attr: (key) => c.attr(key) + (key === attribute ? 1 : 0) });
+        return ((improved.speed ?? 0) > (base.speed ?? 0) ||
+            (output !== undefined && (improved.make?.[output] ?? 0) > (base.make?.[output] ?? 0)));
     });
 }
 function normalized(raw, c) {
@@ -47,7 +48,9 @@ export function quote(def, state, id, mode = 'P', crew = workerOutput(def, state
     if (reason)
         return { reason };
     const profile = action.modes[mode](c);
-    const main = normalized(action.progress === 'city' && profile.speed !== undefined ? { ...profile, speed: profile.speed + crew } : profile, c);
+    const main = normalized(action.progress === 'city' && profile.speed !== undefined
+        ? { ...profile, speed: profile.speed + crew }
+        : profile, c);
     const candidates = {};
     for (const resource of materials) {
         const support = state.support[resource], a = support && def.activities[support];
@@ -74,15 +77,19 @@ export function quote(def, state, id, mode = 'P', crew = workerOutput(def, state
     const effort = effortFor(state, id, action);
     const speed = (main.speed ?? 0) * weights.main;
     const outstandingGold = action.worker && profile.perStep?.gold && effort
-        ? profile.perStep.gold * Math.max(0, effort - progressOf(state, id, action, mode)) : undefined;
-    return { reason: '', parts, xp, speed, effort, outstandingGold,
-        months: effort === undefined ? null : Math.max(0, effort - progressOf(state, id, action, mode)) / speed, net, make: main.make };
-}
-export function monthsToTarget(state, target, xp) {
-    const { attribute, level } = target, rate = xp[attribute];
-    if (!rate || !Number.isSafeInteger(level) || level <= attributeLevel(state.life.xp[attribute]))
-        return;
-    return (threshold(level) - state.life.xp[attribute]) / rate;
+        ? profile.perStep.gold * Math.max(0, effort - progressOf(state, id, action, mode))
+        : undefined;
+    return {
+        reason: '',
+        parts,
+        xp,
+        speed,
+        effort,
+        outstandingGold,
+        months: effort === undefined ? null : Math.max(0, effort - progressOf(state, id, action, mode)) / speed,
+        net,
+        make: main.make,
+    };
 }
 // Compare remaining work at today's rates, including XP from the preparation's supports.
 export function projectComparison(def, state, project, prep) {
@@ -124,18 +131,31 @@ export function activeProgress(def, state) {
     const { id, mode, target } = active;
     const plan = quote(def, state, id, mode);
     const months = target && plan.xp ? monthsToTarget(state, target, plan.xp) : plan.months;
-    const bar = target ? attributeProgress(state, target.attribute, target.level)
-        : plan.effort ? { max: plan.effort, value: progressOf(state, id, def.activities[id], mode) } : undefined;
+    const bar = target
+        ? attributeProgress(state, target.attribute, target.level)
+        : plan.effort
+            ? { max: plan.effort, value: progressOf(state, id, def.activities[id], mode) }
+            : undefined;
     return { months, bar, reason: plan.reason };
+}
+export function canPin(def, state, id, mode, plan = quote(def, state, id, mode)) {
+    return isProject(def.activities[id]) && (state.pinned === id || !plan.reason);
 }
 export function activityDetails(def, state, id, mode) {
     const crew = workerOutput(def, state);
     const plan = quote(def, state, id, mode, crew);
     const action = def.activities[id];
-    const solo = action.progress === 'city' && crew > 0 && plan.months != null ? quote(def, state, id, mode, 0).months : null;
+    const solo = action.progress === 'city' && crew > 0 && plan.months != null
+        ? quote(def, state, id, mode, 0).months
+        : null;
     const saved = solo != null && plan.months != null ? solo - plan.months : 0;
     const output = action.output && plan.make?.[action.output];
     const yieldPerMonth = output ? output * (plan.parts?.[0].weight ?? 0) : 0;
-    const canPin = isProject(action) && (state.pinned === id || !plan.reason);
-    return { ...plan, canPin, saved, yieldPerMonth, progress: progressOf(state, id, action, mode) };
+    return {
+        ...plan,
+        canPin: canPin(def, state, id, mode, plan),
+        saved,
+        yieldPerMonth,
+        progress: progressOf(state, id, action, mode),
+    };
 }

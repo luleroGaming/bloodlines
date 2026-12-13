@@ -1,10 +1,12 @@
+import { activityChoice, actionOptions, monthsToTarget } from '../game/targets.js';
 import { village } from '../../content/village.js';
-import { actionOptions, availableModes, viewActions, visibleActivity } from '../game/eligibility.js';
-import { nextLevel, remainingLife } from '../game/state.js';
-import { activityChoice, togglePin } from '../game/commands.js';
-import { activityDetails, monthsToTarget, productionAttributes, projectComparison, quote } from '../game/planning.js';
-import { attributes } from '../game/model.js';
-import { actionLabel, actionIcon, activityIcons, attributeBadge, attributeNames, control, duration, element, fmt, iconPath, timeShares, materialNames, activityHint, text } from './presentation.js';
+import { availableModes, visibleActivity } from '../game/eligibility.js';
+import { nextLevel } from '../game/state.js';
+import { togglePin } from '../game/commands.js';
+import { activityDetails } from '../game/planning.js';
+import { renderDetails } from './activity-details.js';
+import { renderProjectPreview } from './project-preview.js';
+import { actionLabel, attributeNames, control, duration, element, fmt, iconPath, materialNames, activityHint, text, } from './presentation.js';
 const recruitmentMethods = { P: 'Persuade', F: 'Pay' };
 export function openAction(state, id, initial, actions) {
     const { redraw, closePanel, defaultButton } = actions;
@@ -14,8 +16,6 @@ export function openAction(state, id, initial, actions) {
     let mode = initial, editing = false, selected = state.active?.id;
     function draw() {
         $('action-title').textContent = nextTitle(id);
-        const projects = data.worker && !state.pinned ? viewActions(village, state, 'town').filter(row => !row.reason) : [];
-        let previewProject = projects.find(row => row.id === selected) ?? projects.find(row => row.id === 'home') ?? projects[0];
         body.replaceChildren();
         const buttons = $('action-buttons');
         buttons.replaceChildren();
@@ -31,12 +31,16 @@ export function openAction(state, id, initial, actions) {
                 modes.append(option);
             }
             modes.value = mode;
-            modes.addEventListener('change', () => { mode = modes.value; draw(); });
+            modes.addEventListener('change', () => {
+                mode = modes.value;
+                draw();
+            });
             body.append(modes);
         }
         const plan = activityDetails(village, state, id, mode);
         const benefit = data.output && plan.yieldPerMonth
-            ? fmt(plan.yieldPerMonth) + ' ' + materialNames[data.output] + '/mo' : activityHint(id);
+            ? fmt(plan.yieldPerMonth) + ' ' + materialNames[data.output] + '/mo'
+            : activityHint(id);
         if (benefit)
             body.append(element('p', benefit, 'activity-hint'));
         const pin = $('pin'), pinned = state.pinned === id;
@@ -56,70 +60,14 @@ export function openAction(state, id, initial, actions) {
             return;
         }
         const options = actionOptions(village, state, id, mode);
-        const progress = plan.progress;
-        const summary = element('p', '', 'action-summary');
-        const boosts = productionAttributes(village, state, id, mode);
-        if (boosts.length) {
-            const boost = element('span', '', 'attribute-value activity-uses');
-            const icon = element('span', actionIcon(id));
-            icon.setAttribute('aria-hidden', 'true');
-            boost.append(icon, element('strong', 'Uses'));
-            for (const attr of boosts)
-                boost.append(attributeBadge(attr));
-            summary.append(boost);
-        }
-        if (plan.months != null) {
-            summary.append(element('strong', '≈ ' + duration(plan.months)));
-            const left = remainingLife(village, state);
-            if (plan.months > left)
-                summary.append(element('span', '⚠ ' + duration(plan.months - left) + ' short', 'warning'));
-            if (plan.outstandingGold !== undefined) {
-                const cost = plan.outstandingGold;
-                summary.append(element('span', fmt(cost) + (progress ? ' gold left' : ' gold')));
-            }
-            if (plan.saved > 0)
-                summary.append(element('span', 'Crew −' + duration(plan.saved)));
-            if (plan.effort && progress > 0)
-                summary.append(element('span', fmt(Math.min(100, 100 * progress / plan.effort)) + '% done'));
-        }
-        if (summary.childElementCount)
-            body.append(summary);
-        if (data.worker && mode === 'F' && !choices.includes('P'))
-            text(body, 'Persuade · ' + quote(village, state, id, 'P').reason);
-        const breakdown = element('ul', '', 'time-breakdown');
-        breakdown.setAttribute('aria-label', 'Time split');
-        for (const part of timeShares(plan.parts ?? [])) {
-            const activity = village.activities[part.id], output = activity.output;
-            const percent = part.percent + '%';
-            const slice = element('li', actionIcon(part.id) + ' ' + percent);
-            const label = (output ? materialNames[output] : activity.title) + ' · ' + percent;
-            slice.title = label;
-            const spoken = element('span', label, 'visually-hidden');
-            const visual = element('span', slice.textContent ?? '');
-            visual.setAttribute('aria-hidden', 'true');
-            slice.replaceChildren(visual, spoken);
-            breakdown.append(slice);
-        }
-        if (breakdown.children.length)
-            body.append(breakdown);
-        const gains = attributes.filter(attr => plan.xp?.[attr]);
-        const metrics = element('p', '', 'action-summary xp-rates');
-        if (gains.length) {
-            metrics.append(element('strong', 'XP/mo'));
-            for (const attr of gains) {
-                const gain = element('span', '', 'attribute-value');
-                gain.append(attributeBadge(attr), '+' + fmt(plan.xp[attr]));
-                metrics.append(gain);
-            }
-        }
-        if (metrics.childElementCount)
-            body.append(metrics);
+        const breakdown = renderDetails(body, state, id, mode, choices, plan);
         const fields = document.createDocumentFragment();
         const { targets: trained, training } = options;
         let attr = trained[0];
         const target = element('input');
         target.type = 'number';
         target.step = '1';
+        target.required = editing;
         if (attr && (!training || options.custom)) {
             const chooseAttribute = (next) => {
                 attr = next;
@@ -163,63 +111,10 @@ export function openAction(state, id, initial, actions) {
             updateEstimate();
             breakdown.prepend(estimate);
         }
-        if ((data.worker || training) && (state.pinned || previewProject)) {
-            const preview = element('section', '', 'project-preview');
-            const comparison = element('div', '', 'comparison');
-            comparison.setAttribute('aria-live', 'polite');
-            function compare() {
-                comparison.replaceChildren();
-                const project = state.pinned ?? previewProject?.id;
-                if (!project)
-                    return;
-                if (state.pinned) {
-                    const name = element('span', nextTitle(project));
-                    name.title = nextTitle(project);
-                    comparison.append(name);
-                }
-                const prep = choice(editing);
-                if (editing && !target.validity.valid) {
-                    comparison.append(element('span', '—'), element('strong', '—'));
-                    return;
-                }
-                const result = projectComparison(village, state, project, prep);
-                if (!result) {
-                    text(comparison, 'No estimate.');
-                    return;
-                }
-                const { now, preparation, after, saved } = result;
-                const delta = Math.abs(saved) < .005 ? element('strong', '±0 mo')
-                    : element('strong', (saved > 0 ? '−' : '+') + duration(Math.abs(saved)), saved > 0 ? 'time-saved' : 'time-added');
-                comparison.title = 'Total with prep · change vs starting now (' + duration(now) + ')';
-                const formula = element('span', activityIcons[data.group] + ' + ' + activityIcons[village.activities[project].group], 'formula');
-                formula.setAttribute('role', 'img');
-                formula.setAttribute('aria-label', (data.worker ? 'Recruit' : 'Train') + ' then ' + nextTitle(project));
-                comparison.append(formula, element('span', duration(preparation + after)), delta);
-            }
-            if (!state.pinned) {
-                const label = element('label', 'Build');
-                const select = element('select');
-                for (const row of projects) {
-                    const option = element('option', nextTitle(row.id));
-                    option.value = row.id;
-                    select.append(option);
-                }
-                select.value = previewProject.id;
-                select.addEventListener('change', () => {
-                    selected = select.value;
-                    previewProject = projects[select.selectedIndex];
-                    compare();
-                });
-                label.append(select);
-                preview.append(label);
-            }
-            target.addEventListener('input', compare);
-            preview.append(comparison);
-            if (state.pinned)
-                body.prepend(preview);
-            else
-                body.append(preview);
-            compare();
+        if (data.worker || training) {
+            renderProjectPreview(body, state, id, target, () => choice(editing), selected, (value) => {
+                selected = value;
+            });
         }
         function choice(targeted) {
             return activityChoice(village, state, id, mode, attr, targeted ? target.valueAsNumber : undefined);

@@ -2,9 +2,30 @@ import { projectTitle } from '../../content/names.js';
 import { nextProjectLevel } from '../game/state.js';
 import { village } from '../../content/village.js';
 export { materialNames } from '../../content/names.js';
-export const materialIcons = { gold: '🪙', stamina: '🛏️', wood: '🪵', stone: '🪨', ore: '⛏️', metal: '🔩', herb: '🌿' };
-export const activityIcons = { town: '🔨', training: '🏋️', work: '⚙️', territory: '🧭', craft: '🛠️', recruitment: '🤝' };
-export const attributeNames = { STR: 'Strength', DEX: 'Dexterity', END: 'Endurance', INT: 'Intelligence', CHA: 'Charisma' };
+export const materialIcons = {
+    gold: '🪙',
+    stamina: '🛏️',
+    wood: '🪵',
+    stone: '🪨',
+    ore: '⛏️',
+    metal: '🔩',
+    herb: '🌿',
+};
+export const activityIcons = {
+    town: '🔨',
+    training: '🏋️',
+    work: '⚙️',
+    territory: '🧭',
+    craft: '🛠️',
+    recruitment: '🤝',
+};
+export const attributeNames = {
+    STR: 'Strength',
+    DEX: 'Dexterity',
+    END: 'Endurance',
+    INT: 'Intelligence',
+    CHA: 'Charisma',
+};
 const badgePaths = {
     STR: 'M3 19V9l3-6h5l2 4-5 1v6c3-5 9-6 12-2 2 3 1 7-3 8-5 2-10 1-14-1Z M8 14l-1 2',
     DEX: 'M3 21 16 8M6 18v-6l8-8a4.25 4.25 0 0 1 6 6l-3 3h-4l2 2-3 3Z',
@@ -34,7 +55,11 @@ export const combatStats = [
     { key: 'hp', name: 'Max HP', path: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z' },
     { key: 'damage', name: 'Damage', path: 'M14 2 4 14h7l-1 8 10-13h-7Z' },
     { key: 'armor', name: 'Armor', path: 'M12 2 21 6v5q0 7-9 11-9-4-9-11V6Z' },
-    { key: 'hit-chance', name: 'Hit chance', path: 'M12 4a8 8 0 1 0 .01 0 M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2' },
+    {
+        key: 'hit-chance',
+        name: 'Hit chance',
+        path: 'M12 4a8 8 0 1 0 .01 0 M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2',
+    },
     { key: 'interval', name: 'Time per attack', path: 'M12 6a8 8 0 1 0 .01 0M9 2h6m-3 0v4m0 4v4l3 2M18 7l2-2' },
 ];
 export function combatBadge(stat, withLabel = false) {
@@ -58,7 +83,9 @@ export function control(title, click, quiet = false) {
     button.addEventListener('click', click);
     return button;
 }
-export function text(container, value) { container.append(element('p', value)); }
+export function text(container, value) {
+    container.append(element('p', value));
+}
 export function timeShares(parts) {
     const rows = parts.map(({ id, weight }) => ({ id, weight, percent: Math.floor(100 * weight) }));
     const left = 100 - rows.reduce((sum, row) => sum + row.percent, 0);
@@ -114,7 +141,8 @@ export function activityHint(id) {
     const gear = village.activities[a.grantsItem ?? id].equipment;
     if (gear) {
         const effect = typeof gear.effect === 'string' ? gear.effect : gear.effect.join(' and ');
-        return gear.slot === 'tool' ? effect[0].toUpperCase() + effect.slice(1) + ' +' + fmt((gear.amount - 1) * 100) + '% equipped'
+        return gear.slot === 'tool'
+            ? effect[0].toUpperCase() + effect.slice(1) + ' +' + fmt((gear.amount - 1) * 100) + '% equipped'
             : '+' + gear.amount + ' ' + effect + ' equipped';
     }
     return '';

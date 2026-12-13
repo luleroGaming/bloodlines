@@ -11,7 +11,7 @@
 - Authored content and balance live in `content/`. The game layer owns gameplay eligibility, state transitions, and queries. Keep a rule in one place when multiple callers need it. Generalize when it removes actual duplication or gives a rule a clear owner.
 - The browser owns input, rendering, storage access, and clock wiring. Keep clock mechanics independent of game rules. Save decoding and validation belong at the persistence boundary.
 - Game logic lives in `src/game/` and browser code in `src/ui/`, with clock utilities in `src/runtime.ts` and browser assets in `public/`. Use these boundaries to decide where code belongs as the modules evolve.
-- Use the [first-life playtest notes](docs/Bloodlines-First-Life-Playtest.md) for current intent and acceptance checks. [Growing Alderford](docs/Bloodlines-Early-Game-Guide.md) describes a proposed founder arc.
+- Use the [first-life playtest notes](docs/Bloodlines-First-Life-Playtest.md) for current intent and acceptance checks. [Growing Alderford](docs/proposals/Growing-Alderford.md) describes a proposed founder arc.
 
 ## Verification
 

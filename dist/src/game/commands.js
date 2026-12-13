@@ -1,21 +1,15 @@
+import { validGoal } from './targets.js';
 import { materialNames } from '../../content/names.js';
-import { nextLevel, recordNotice } from './state.js';
-import { availableModes, actionOptions } from './eligibility.js';
-import { activityDetails, quote } from './planning.js';
+import { recordNotice } from './state.js';
+import { availableModes } from './eligibility.js';
+import { canPin, quote } from './planning.js';
 export function togglePin(def, state, id, mode) {
-    if (!activityDetails(def, state, id, mode).canPin)
+    if (!canPin(def, state, id, mode))
         return;
     if (state.pinned === id)
         delete state.pinned;
     else
         state.pinned = id;
-}
-export function activityChoice(def, state, id, mode, attribute, goal) {
-    const { targets, training, repeat } = actionOptions(def, state, id, mode);
-    if (attribute && targets.includes(attribute) && (training || goal !== undefined)) {
-        return { id, mode, target: { attribute, level: goal ?? nextLevel(state, attribute) } };
-    }
-    return repeat && goal !== undefined ? { id, mode, repeat: goal } : { id, mode };
 }
 export function setDefault(def, state, id) {
     const output = def.activities[id]?.output;
@@ -24,18 +18,6 @@ export function setDefault(def, state, id) {
     state.support[output] = id;
     recordNotice(state, materialNames[output] + ' · ' + def.activities[id].title);
     return true;
-}
-function validGoal(state, choice, options) {
-    const { target, repeat } = choice;
-    if (target) {
-        const { attribute, level } = target;
-        if (repeat !== undefined || !options.targets.includes(attribute) || !Number.isSafeInteger(level))
-            return false;
-        const next = nextLevel(state, attribute);
-        return level >= next && (options.custom || level === next);
-    }
-    return repeat === undefined || !!options.repeat && Number.isSafeInteger(repeat)
-        && repeat >= options.repeat.min && repeat <= options.repeat.max;
 }
 export function startReason(def, state, choice) {
     if (state.life.ended || state.city.finished || state.life.combat)
@@ -46,7 +28,7 @@ export function startReason(def, state, choice) {
     const plan = quote(def, state, id, mode);
     if (plan.reason)
         return plan.reason;
-    if ((choice.target || choice.repeat !== undefined) && !validGoal(state, choice, actionOptions(def, state, id, mode)))
+    if (!validGoal(def, state, choice))
         return 'Invalid target.';
     return '';
 }
@@ -61,10 +43,19 @@ export function start(def, state, id, mode = 'P', options = {}) {
     state.notice = '';
     return true;
 }
+export function canEquip(def, state, id) {
+    return (!!def.activities[id]?.equipment &&
+        state.life.owned.includes(id) &&
+        !state.active &&
+        !state.life.combat &&
+        !state.life.recovery &&
+        !state.life.ended &&
+        !state.city.finished);
+}
 export function equip(def, state, id) {
-    const item = def.activities[id]?.equipment;
-    if (!item || !state.life.owned.includes(id) || state.active || state.life.combat || state.life.recovery)
+    if (!canEquip(def, state, id))
         return false;
+    const item = def.activities[id].equipment;
     if (state.life.equipped[item.slot] === id)
         delete state.life.equipped[item.slot];
     else

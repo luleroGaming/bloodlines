@@ -1,4 +1,4 @@
-import { eps, threshold, attributeLevel, deathAge, levels, recordNotice, mastery, stopActivity, finishLife } from './state.js';
+import { eps, threshold, nextLevel, attributeLevel, deathAge, levels, recordNotice, mastery, stopActivity, finishLife, } from './state.js';
 import { refreshGuild, demographicTick } from './town.js';
 import { isProject } from './eligibility.js';
 import { progressSlot, quote } from './planning.js';
@@ -23,7 +23,7 @@ function complete(def, state, choice) {
         if (state.pinned === id)
             delete state.pinned;
         delete (a.progress === 'city' ? state.city.progress : state.life.progress)[id];
-        state.life.touched = state.life.touched.filter(key => key !== id);
+        state.life.touched = state.life.touched.filter((key) => key !== id);
     }
     if (a.opensTier)
         state.city.tier = Math.max(state.city.tier, a.opensTier);
@@ -35,22 +35,33 @@ function complete(def, state, choice) {
 }
 export function advance(def, state, months, rng = Math.random) {
     let left = months;
-    while (left > eps && !state.life.ended && !state.city.finished && !state.life.combat && (state.active || state.life.recovery)) {
+    while (left > eps &&
+        !state.life.ended &&
+        !state.city.finished &&
+        !state.life.combat &&
+        (state.active || state.life.recovery)) {
         const active = state.active, recovery = state.life.recovery;
         const recoverySource = recovery && recovery.remaining > eps ? state.support.stamina : undefined;
-        const plan = recoverySource ? quote(def, state, recoverySource) : active ? quote(def, state, active.id, active.mode) : null;
-        if (plan?.reason || recovery && recovery.remaining > eps && (!plan || !(plan.net > eps))) {
+        const plan = recoverySource
+            ? quote(def, state, recoverySource)
+            : active
+                ? quote(def, state, active.id, active.mode)
+                : null;
+        if (plan?.reason || (recovery && recovery.remaining > eps && (!plan || !(plan.net > eps)))) {
             stopActivity(state);
             recordNotice(state, plan?.reason || 'Check rest.');
             break;
         }
         const ageAt = deathAge(def, state);
-        const levelAt = Math.min(...attributes.map(id => {
+        const levelAt = Math.min(...attributes.map((id) => {
             const rate = plan?.xp?.[id] ?? 0;
-            return rate ? (threshold(attributeLevel(state.life.xp[id]) + 1) - state.life.xp[id]) / rate : Infinity;
+            return rate ? (threshold(nextLevel(state, id)) - state.life.xp[id]) / rate : Infinity;
         }));
-        const endAt = recovery ? (recovery.remaining > eps ? recovery.remaining / plan.net : Math.max(0, recovery.until - state.city.time))
-            : plan?.months ?? Infinity;
+        const endAt = recovery
+            ? recovery.remaining > eps
+                ? recovery.remaining / plan.net
+                : Math.max(0, recovery.until - state.city.time)
+            : (plan?.months ?? Infinity);
         const dt = Math.max(0, Math.min(left, state.city.month + 1 - state.city.time, ageAt - state.life.age, levelAt, endAt));
         for (const attr of attributes)
             state.life.xp[attr] += (plan?.xp?.[attr] ?? 0) * dt;
@@ -75,7 +86,8 @@ export function advance(def, state, months, rng = Math.random) {
         }
         else if (active && endAt <= dt + eps)
             complete(def, state, active);
-        else if (active?.target && attributeLevel(state.life.xp[active.target.attribute]) >= active.target.level) {
+        else if (active?.target &&
+            attributeLevel(state.life.xp[active.target.attribute]) >= active.target.level) {
             state.active = null;
             recordNotice(state, active.target.attribute + ' Lv ' + active.target.level);
         }

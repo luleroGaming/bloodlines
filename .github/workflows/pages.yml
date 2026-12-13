@@ -25,7 +25,7 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci
-      - name: Run founding route tests
+      - name: Check game boundaries, build release and run tests
         run: npm test
       - name: Build dev assets
         run: npm run build:dev

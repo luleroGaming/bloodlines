@@ -37,7 +37,16 @@ export function createStepRuntime(stepMs, step) {
             }
         }
     }
-    return { get paused() { return paused; }, start, stop, pause, resume, update };
+    return {
+        get paused() {
+            return paused;
+        },
+        start,
+        stop,
+        pause,
+        resume,
+        update,
+    };
 }
 export function createElapsedRuntime(monthMs, advance) {
     let anchor = null;
@@ -47,17 +56,31 @@ export function createElapsedRuntime(monthMs, advance) {
             return;
         const elapsed = Math.max(0, now - anchor);
         anchor = now;
-        if (elapsed && !advance(elapsed * speed / monthMs))
+        if (elapsed && !advance((elapsed * speed) / monthMs))
             anchor = null;
     }
     return {
-        get paused() { return anchor === null; },
-        get speed() { return speed; },
-        resume(now) { if (anchor === null)
-            anchor = now; },
-        pause(now) { update(now); anchor = null; },
-        stop() { anchor = null; },
-        setSpeed(next, now) { update(now); speed = next; },
+        get paused() {
+            return anchor === null;
+        },
+        get speed() {
+            return speed;
+        },
+        resume(now) {
+            if (anchor === null)
+                anchor = now;
+        },
+        pause(now) {
+            update(now);
+            anchor = null;
+        },
+        stop() {
+            anchor = null;
+        },
+        setSpeed(next, now) {
+            update(now);
+            speed = next;
+        },
         update,
     };
 }

@@ -1,9 +1,11 @@
+import { missingRequirements } from './eligibility.js';
 import { recordNotice, context, capacity } from './state.js';
 import { migration } from '../../content/progression.js';
 export function refreshGuild(def, state) {
-    const guild = Object.values(def.activities).find(a => a.guild);
-    if (guild && !state.city.guildAllowed && state.city.population >= def.guildPopulation && state.city.tier >= (guild.tier ?? 0) &&
-        (guild.gate ?? []).every(gate => gate.test(context(def, state)))) {
+    if (state.city.guildAllowed || state.city.population < def.guildPopulation)
+        return;
+    const guild = Object.values(def.activities).find((a) => a.guild);
+    if (guild && !missingRequirements(def, state, guild, context(def, state)).length) {
         state.city.guildAllowed = true;
         recordNotice(state, 'Guild unlocked.');
     }
@@ -23,8 +25,9 @@ export function demographicTick(def, state, rng) {
         city.arrivals = 0;
     }
     city.population += arrivals;
+    const afterMigration = context(def, state);
     for (const [id, resident] of Object.entries(def.residents)) {
-        if (city.unlocks.includes(id) || !resident.gate.every(gate => gate.test(context(def, state))))
+        if (city.unlocks.includes(id) || !resident.gate.every((gate) => gate.test(afterMigration)))
             continue;
         city.eligible[id] = (city.eligible[id] ?? 0) + 1;
         if (city.eligible[id] >= migration.guaranteedResident || rng() < migration.residentChance) {

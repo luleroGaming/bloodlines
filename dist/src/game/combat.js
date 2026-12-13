@@ -5,13 +5,22 @@ export function heroFighter(def, state) {
     const c = context(def, state);
     const hp = 16 + 2 * c.attr('END');
     const equipment = (slot) => def.activities[state.life.equipped[slot] ?? '']?.equipment?.amount ?? 0;
-    return { hp, max: hp, damage: Math.floor(2 + .6 * c.attr('STR')) + equipment('weapon'),
-        accuracy: Math.min(.95, Math.max(.05, .15 + .055 * c.attr('DEX'))), armor: equipment('armor') };
+    return {
+        hp,
+        max: hp,
+        damage: Math.floor(2 + 0.6 * c.attr('STR')) + equipment('weapon'),
+        accuracy: Math.min(0.95, Math.max(0.05, 0.15 + 0.055 * c.attr('DEX'))),
+        armor: equipment('armor'),
+    };
 }
 export function encounterStatus(def, state, id) {
     const e = def.encounters[id], c = context(def, state);
-    if (!e || state.city.finished || state.life.ended || state.life.combat
-        || (e.site && !c.has(e.site)) || (e.unlock && c.has(e.unlock)))
+    if (!e ||
+        state.city.finished ||
+        state.life.ended ||
+        state.life.combat ||
+        (e.site && !c.has(e.site)) ||
+        (e.unlock && c.has(e.unlock)))
         return;
     const cooldown = Math.max(0, (state.life.cooldown[id] ?? 0) - state.city.time);
     return { cooldown, available: !state.life.recovery && cooldown <= eps };
@@ -22,8 +31,14 @@ export function encounter(def, state, id) {
         return false;
     }
     const e = def.encounters[id];
-    state.life.combat = { id, hero: heroFighter(def, state),
-        enemy: { hp: e.hp, max: e.hp, damage: e.damage, accuracy: e.accuracy, armor: e.armor }, turn: 'hero', rounds: 0, events: [] };
+    state.life.combat = {
+        id,
+        hero: heroFighter(def, state),
+        enemy: { hp: e.hp, max: e.hp, damage: e.damage, accuracy: e.accuracy, armor: e.armor },
+        turn: 'hero',
+        rounds: 0,
+        events: [],
+    };
     stopActivity(state);
     return true;
 }
@@ -35,16 +50,24 @@ function resolveCombat(def, state, combat, won) {
     else
         state.life.cooldown[combat.id] = state.city.time + 1;
     if (e.hunt)
-        state.life.hunt = won ? { speed: 60 / (3 + combat.rounds), recovery: lost, effort: 12 / factor(c.attr('END')) } : null;
+        state.life.hunt = won
+            ? { speed: 60 / (3 + combat.rounds), recovery: lost, effort: 12 / factor(c.attr('END')) }
+            : null;
     if (!won && combat.hero.hp === 0 && e.lethal) {
         finishLife(state, 'Killed by ' + e.title + '.');
         return;
     }
     if (lost > 0) {
         const relief = def.recoveryFactor(c);
-        state.life.recovery = { remaining: lost * relief, until: state.city.time + (combat.hero.hp === 0 ? 24 : lost / combat.hero.max >= .75 ? 6 : 0) * relief };
+        state.life.recovery = {
+            remaining: lost * relief,
+            until: state.city.time + (combat.hero.hp === 0 ? 24 : lost / combat.hero.max >= 0.75 ? 6 : 0) * relief,
+        };
     }
-    recordNotice(state, (won ? 'Win · ' : combat.hero.hp === 0 ? 'Knocked out · ' : 'Fled · ') + e.title + '.' + (lost > 0 ? ' Need rest.' : ''));
+    recordNotice(state, (won ? 'Win · ' : combat.hero.hp === 0 ? 'Knocked out · ' : 'Fled · ') +
+        e.title +
+        '.' +
+        (lost > 0 ? ' Need rest.' : ''));
     refreshGuild(def, state);
 }
 export function retreat(def, state) {

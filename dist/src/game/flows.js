@@ -12,18 +12,18 @@ function solve(matrix, rhs) {
             return null;
         [rows[pivot], rows[i]] = [rows[i], rows[pivot]];
         const scale = rows[i][i];
-        rows[i] = rows[i].map(value => value / scale);
+        rows[i] = rows[i].map((value) => value / scale);
         for (let j = 0; j < rows.length; j++)
             if (j !== i) {
                 const coefficient = rows[j][i];
                 rows[j] = rows[j].map((value, k) => value - coefficient * rows[i][k]);
             }
     }
-    return rows.map(row => row[rows.length]);
+    return rows.map((row) => row[rows.length]);
 }
 export function allocate(main, supports) {
     const used = [];
-    const pending = materials.filter(id => net(main, id) < 0);
+    const pending = materials.filter((id) => net(main, id) < 0);
     for (let i = 0; i < pending.length; i++) {
         const id = pending[i];
         if (used.includes(id) || Number(main.make?.[id]) > 0)
@@ -37,20 +37,28 @@ export function allocate(main, supports) {
                 pending.push(input);
     }
     used.sort();
-    const columns = used.map(id => supports[id]);
-    const rows = materials.map(id => ({ coeff: columns.map(flow => net(flow, id)), limit: -net(main, id) }));
-    const balanced = used.map(id => rows[materials.indexOf(id)]);
-    const feasible = (x) => !!x && x.every(value => value >= -eps)
-        && rows.every(row => row.coeff.reduce((sum, c, i) => sum + c * x[i], 0) >= row.limit - eps);
-    let result = solve(balanced.map(row => row.coeff), balanced.map(row => row.limit));
+    const columns = used.map((id) => supports[id]);
+    const rows = materials.map((id) => ({
+        coeff: columns.map((flow) => net(flow, id)),
+        limit: -net(main, id),
+    }));
+    const balanced = used.map((id) => rows[materials.indexOf(id)]);
+    const feasible = (x) => !!x &&
+        x.every((value) => value >= -eps) &&
+        rows.every((row) => row.coeff.reduce((sum, c, i) => sum + c * x[i], 0) >= row.limit - eps);
+    let result = solve(balanced.map((row) => row.coeff), balanced.map((row) => row.limit));
     if (!feasible(result)) {
         result = null;
         // For singular or surplus cases, enumerate vertices of the small resource system.
-        const constraints = [...rows, ...used.map((_, i) => ({ coeff: used.map((__, j) => i === j ? 1 : 0), limit: 0 }))];
+        const constraints = [
+            ...rows,
+            ...used.map((_, i) => ({ coeff: used.map((__, j) => (i === j ? 1 : 0)), limit: 0 })),
+        ];
         const pick = (at, chosen) => {
             if (chosen.length === used.length) {
-                const x = solve(chosen.map(row => row.coeff), chosen.map(row => row.limit));
-                if (feasible(x) && (!result || x.reduce((a, b) => a + b, 0) < result.reduce((a, b) => a + b, 0) - eps))
+                const x = solve(chosen.map((row) => row.coeff), chosen.map((row) => row.limit));
+                if (feasible(x) &&
+                    (!result || x.reduce((a, b) => a + b, 0) < result.reduce((a, b) => a + b, 0) - eps))
                     result = x;
                 return;
             }
@@ -62,5 +70,8 @@ export function allocate(main, supports) {
     if (!result)
         return null;
     const ratio = 1 / (1 + result.reduce((a, b) => a + Math.max(0, b), 0));
-    return { main: ratio, supports: Object.fromEntries(used.map((id, i) => [id, Math.max(0, result[i]) * ratio])) };
+    return {
+        main: ratio,
+        supports: Object.fromEntries(used.map((id, i) => [id, Math.max(0, result[i]) * ratio])),
+    };
 }
