@@ -7,20 +7,23 @@ import { advance } from '../dist/src/game/simulation.js';
 import { pinnedTrainingPlan } from '../dist/src/game/training-plan.js';
 import { readVillageSave } from '../dist/src/save.js';
 
-test('A fresh Home I plan fits the expected lifespan and leaves the real state unchanged', () => {
+test('A fresh Home I recommendation improves the finish and successive drills fit the build into a life', () => {
   const state = newWorld(village);
   state.life.modifier = 1;
   togglePin(village, state, 'home', 'P');
   const before = JSON.stringify(state);
   const plan = pinnedTrainingPlan(village, state);
-  assert(plan.steps.length > 1);
   assert(plan.direct > remainingLife(village, state));
-  assert(plan.total < remainingLife(village, state));
+  assert(plan.total < plan.direct);
   assert.equal(JSON.stringify(state), before);
-  for (const step of plan.steps) {
+  let trained = 0;
+  for (let next; (next = pinnedTrainingPlan(village, state));) {
+    assert(++trained < 30);
+    const step = next.choice;
     assert(start(village, state, step.id, step.mode, step));
     advance(village, state, 480, () => .99);
   }
+  assert(trained > 1);
   assert(start(village, state, 'home'));
   advance(village, state, 480, () => .99);
   assert.equal(state.city.levels.home, 1);

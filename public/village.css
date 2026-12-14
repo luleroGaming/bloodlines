@@ -66,6 +66,10 @@
 .activity-icon, .activity-marker { position: absolute; top: 2px; font-size: 11px; line-height: 1; }
 .activity-icon { left: 5px; opacity: .8; }
 .activity-marker { right: 5px; }
+.village .village-actions .recommended-training { outline: 2px solid #493f70; outline-offset: -2px; }
+.training-marker { color: #493f70; font-weight: bold; }
+.training-recommendation { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; gap: .3rem; font-size: .875rem; }
+.training-recommendation .quiet[aria-pressed="true"] { background: #e7e0f1; color: #332951; border-color: #493f70; }
 #action-panel select { max-width: 100%; font: inherit; padding: .2rem; }
 .village .scene p { margin-block: .25rem .4rem; }
 .village #action-details { font-size: .875rem; line-height: 1.35; }

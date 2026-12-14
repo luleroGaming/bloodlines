@@ -37,46 +37,17 @@ export function pinnedTrainingPlan(def: Definition, state: State) {
   const goal = { id, mode };
   const limit = remainingLife(def, state);
   if (limit <= eps) return;
-  const direct = forecast(def, state, goal, limit * 2)?.months;
-  const fits = direct !== undefined && direct <= limit;
-  let best = fits ? direct : Infinity;
-  let plan: { steps: Choice[]; preparation: number; total: number; direct?: number } | undefined;
-  const consider = (after: State, steps: Choice[], preparation: number) => {
-    const work = forecast(def, after, goal, Math.min(limit, best) - preparation);
-    if (!work || preparation + work.months >= best - eps) return;
-    best = preparation + work.months;
-    plan = { steps, preparation, total: best, direct };
-  };
-  const first = drills(def, state, limit);
-  for (const step of first) consider(step.state, [step.choice], step.months);
-  if (!plan) {
-    for (const step of first) {
-      for (const second of drills(def, step.state, limit - step.months))
-        consider(second.state, [step.choice, second.choice], step.months + second.months);
-    }
-  }
-  // An early building can need several levels before any plan fits a life.
-  // Keep the four most promising partial plans at each depth for this case.
-  if (!plan && !fits) {
-    let candidates = first.map((step) => ({
-      state: step.state, steps: [step.choice], preparation: step.months,
-    }));
-    for (let depth = 1; depth < 4 && !plan; depth++) {
-      const ranked = candidates.map((candidate) => ({
-        ...candidate,
-        finish: candidate.preparation +
-          (forecast(def, candidate.state, goal, limit * 2)?.months ?? Infinity),
-      })).sort((a, b) => a.finish - b.finish).slice(0, 4);
-      candidates = ranked.flatMap((candidate) =>
-        drills(def, candidate.state, limit - candidate.preparation).map((step) => ({
-          state: step.state,
-          steps: [...candidate.steps, step.choice],
-          preparation: candidate.preparation + step.months,
-        })),
-      );
-      if (depth >= 2)
-        for (const candidate of candidates) consider(candidate.state, candidate.steps, candidate.preparation);
-    }
+  // Training must fit this life. Compare completion ages even when the pinned
+  // work itself is still likely to run past it.
+  const window = limit * 2;
+  const direct = forecast(def, state, goal, window)?.months;
+  let best = direct ?? window;
+  let plan: { choice: Choice; preparation: number; total: number; direct?: number } | undefined;
+  for (const step of drills(def, state, limit)) {
+    const work = forecast(def, step.state, goal, best - step.months);
+    if (!work || step.months + work.months >= best - eps) continue;
+    best = step.months + work.months;
+    plan = { choice: step.choice, preparation: step.months, total: best, direct };
   }
   return plan;
 }

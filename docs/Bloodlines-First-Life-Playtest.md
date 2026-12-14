@@ -41,7 +41,7 @@ Use the [UI guidelines](Bloodlines-UI-Guidelines.md) and compare before and afte
 
 ## Pinned preparation and dev settings
 
-Pin Home I or an available craft and open **Plan training**. Compare the proposed drills and estimated finish with starting now. The forecast includes skill gains during work, assumes the current town and support choices, and uses the estimated lifespan. **Train automatically** rechecks after each level and stops when the planner finds no further improvement. Start the pinned activity yourself. Check that Stop ends the preparation and that the pin clears when the item or project finishes. Reload restores the current drill paused, with further automatic training requiring a new plan.
+Pin Home I or an available craft and open **Actions**. Check that the best next drill is highlighted while it brings the estimated completion age forward. Its forecast includes skill gains during work and assumes the current town and support choices. Tap Play above the training options with **Loop training** off to run one +1. Turn Loop on to recheck after each level and stop when there is no further improvement. Check that Play and Loop stay in the same place as the highlight moves. Start the pinned activity yourself. Check that Stop ends preparation and that the pin clears when the item or project finishes. Reload restores the current drill paused.
 
 Open Settings and dismiss it by tapping outside or pressing Escape. In the dev build, toggle **Unlock all QoL** and check that a fresh drill gains a custom target. Turn it off again to restore the mastery requirements. The toggle preserves earned mastery and ordinary prerequisites.
 

@@ -4,6 +4,7 @@ import { capacity, context } from '../game/state.js';
 import { canEquip } from '../game/commands.js';
 import { encounterStatus } from '../game/combat.js';
 import { viewActions } from '../game/planning.js';
+import { pinnedTrainingPlan } from '../game/training-plan.js';
 import { materials } from '../game/model.js';
 import { actionLabel, actionIcon, activityTitle, addButtonIcon, control, duration, element, fmt, materialNames, text, } from './presentation.js';
 export function supportButton(state, id, change) {
@@ -22,6 +23,9 @@ export function supportButton(state, id, change) {
     return button;
 }
 export function renderActivities(screen, state, tab, actions) {
+    const recommendation = tab === 'actions' && !actions.autoTraining
+        ? pinnedTrainingPlan(village, state)
+        : undefined;
     function actionList(title, group) {
         const rows = viewActions(village, state, group);
         if (!rows.length)
@@ -34,6 +38,19 @@ export function renderActivities(screen, state, tab, actions) {
             });
             addButtonIcon(button, actionIcon(row.id), state.pinned === row.id ? 'Pinned' : row.reason ? 'Locked' : undefined);
             button.classList.add('action-' + group);
+            if (row.id === recommendation?.choice.id || (actions.autoTraining && row.id === state.active?.id)) {
+                const marker = element('span', '↗', 'activity-marker training-marker');
+                marker.setAttribute('aria-hidden', 'true');
+                button.append(marker);
+                button.classList.add('recommended-training');
+                const saving = recommendation?.direct === undefined
+                    ? ''
+                    : ' · saves about ' + duration(recommendation.direct - recommendation.total);
+                const goal = actionLabel(village, state, state.pinned);
+                const description = actions.autoTraining ? 'Training for ' + goal : 'Best next drill for ' + goal + saving;
+                button.title = description;
+                button.setAttribute('aria-description', description);
+            }
             if (row.reason)
                 button.classList.add('locked');
             if (group === 'work' && !row.reason) {
@@ -95,6 +112,22 @@ export function renderActivities(screen, state, tab, actions) {
         text(screen, 'Resources · ' + access.join(' · '));
     }
     else {
+        if (state.pinned) {
+            const goal = actionLabel(village, state, state.pinned);
+            const run = control('▶', actions.train);
+            run.title = 'Train for ' + goal;
+            run.setAttribute('aria-label', run.title);
+            run.disabled = !recommendation || actions.autoTraining;
+            const loop = control('↻', actions.toggleTrainingLoop, true);
+            loop.title = 'Loop training';
+            loop.setAttribute('aria-label', loop.title);
+            loop.setAttribute('aria-pressed', String(actions.trainingLoop));
+            const controls = element('div', '', 'training-recommendation');
+            const status = actions.autoTraining ? 'Training for ' + goal
+                : recommendation ? 'Train for ' + goal : 'No faster finish through training';
+            controls.append(element('span', status), run, loop);
+            screen.append(controls);
+        }
         actionList('Train', 'training');
         actionList('Work and rest', 'work');
         actionList('Get gear', 'craft');

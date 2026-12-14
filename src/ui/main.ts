@@ -46,6 +46,7 @@ let state = load();
 let lastSave = 0;
 let saveFailed = false;
 let trainingGoal: string | undefined;
+let trainingLoop = true;
 
 function save() {
   lastSave = performance.now();
@@ -124,11 +125,16 @@ function renderScreen() {
   }
   renderActivities(screen, state, tab, {
     defaultButton,
+    train: beginTraining,
+    autoTraining: !!trainingGoal && trainingGoal === state.pinned,
+    trainingLoop,
+    toggleTrainingLoop() {
+      trainingLoop = !trainingLoop;
+      if (!trainingLoop) trainingGoal = undefined;
+      renderScreen();
+    },
     inspect(id, mode) {
-      refreshPanel = openAction(state, id, mode, {
-        redraw, closePanel, defaultButton, begin: beginActivity,
-        train: beginTraining, isAutoTraining: () => !!trainingGoal,
-      });
+      refreshPanel = openAction(state, id, mode, { redraw, closePanel, defaultButton, begin: beginActivity });
       panel.hidden = false;
     },
     encounter(id) {
@@ -177,7 +183,7 @@ function beginActivity(choice: Choice) {
 }
 
 function startTrainingStep() {
-  const step = pinnedTrainingPlan(village, state)?.steps[0];
+  const step = pinnedTrainingPlan(village, state)?.choice;
   return !!step && start(village, state, step.id, step.mode, step);
 }
 
@@ -185,9 +191,9 @@ function beginTraining() {
   const now = performance.now();
   const started = withRoutinePaused(now, startTrainingStep);
   if (started) {
-    trainingGoal = state.pinned;
+    trainingGoal = trainingLoop ? state.pinned : undefined;
     routine.resume(now);
-  } else recordNotice(state, 'No training plan improves the expected finish in this life.');
+  } else recordNotice(state, 'No available drill improves the estimated finish.');
   redraw();
 }
 
