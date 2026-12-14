@@ -8,8 +8,8 @@ export function actionOptions(def, state, id, mode) {
     const practice = mastery(state, id);
     const primary = activity.modes[mode](context(def, state));
     const training = activity.group === 'training';
-    const custom = practice >= practiceMonths.customTarget;
-    const targets = !activity.effort && (training || practice >= practiceMonths.nextLevel)
+    const custom = state.devUnlockQol || practice >= practiceMonths.customTarget;
+    const targets = !activity.effort && (training || state.devUnlockQol || practice >= practiceMonths.nextLevel)
         ? attributes.filter((attr) => !!primary.xp?.[attr])
         : [];
     const repeat = custom && activity.max ? { min: levels(state, id) + 1, max: activity.max(state.city.tier) } : undefined;

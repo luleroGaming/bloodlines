@@ -80,6 +80,45 @@ for (const [width, height] of [
   });
 }
 
+test('Settings dismiss and the dev toggle unlocks target controls', async (t) => {
+  const { page, tap } = await phone(t, 360, 740);
+  const settings = page.locator('.village-settings');
+  const summary = settings.locator('summary');
+  await summary.tap();
+  await tap('Actions');
+  assert.equal(await settings.getAttribute('open'), null);
+  await summary.tap();
+  await page.keyboard.press('Escape');
+  assert.equal(await settings.getAttribute('open'), null);
+  await summary.tap();
+  await page.getByLabel('Unlock all QoL').check();
+  await page.getByRole('heading', { name: 'Bloodlines' }).tap();
+  await tap('Lift');
+  assert(await page.getByRole('button', { name: 'Target', exact: true }).isVisible());
+  await summary.tap();
+  await page.getByLabel('Unlock all QoL').uncheck();
+  await page.getByRole('heading', { name: 'Bloodlines' }).tap();
+  await tap('Lift');
+  assert(await page.getByRole('button', { name: 'Target', exact: true }).isHidden());
+});
+
+test('Pinned preparation stops at the end of training and leaves construction to the player', async (t) => {
+  const state = newWorld(village);
+  state.life.modifier = 1;
+  const { page, tap } = await phone(t, 320, 568, state);
+  await page.locator('.village-settings summary').tap();
+  await page.getByLabel('Speed ×100').check();
+  await tap('Home I');
+  await tap('Pin');
+  await tap('Plan training');
+  await page.getByText('Start now with XP gains', { exact: false }).waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await tap('Train automatically');
+  await page.getByText('Training complete. Start the pinned activity when ready.').waitFor();
+  assert(await page.getByRole('button', { name: 'Start', exact: true }).isVisible());
+  assert(await page.getByRole('button', { name: 'Unpin', exact: true }).isVisible());
+});
+
 test('Target controls fit beside the project and advance to its next level', async (t) => {
   const state = newWorld(village);
   state.city.mastery.training = 40;

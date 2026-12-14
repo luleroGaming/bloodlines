@@ -4,6 +4,7 @@ import { availableModes, visibleActivity } from '../game/eligibility.js';
 import { nextLevel } from '../game/state.js';
 import { togglePin } from '../game/commands.js';
 import { activityDetails } from '../game/planning.js';
+import { pinnedTrainingPlan } from '../game/training-plan.js';
 import { renderDetails } from './activity-details.js';
 import { renderProjectPreview } from './project-preview.js';
 import type { Attribute, Choice, Mode, State } from '../game/model.js';
@@ -27,6 +28,8 @@ type PanelActions = {
   closePanel: () => void;
   defaultButton: (id: string) => HTMLButtonElement;
   begin: (choice: Choice) => boolean;
+  train: () => void;
+  isAutoTraining: () => boolean;
 };
 
 export function openAction(state: State, id: string, initial: Mode, actions: PanelActions) {
@@ -38,6 +41,7 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
   let mode = initial,
     editing = false,
     selected = state.active?.id;
+  let trainingPreview: ReturnType<typeof pinnedTrainingPlan> | null = null;
   function draw() {
     $('action-title').textContent = nextTitle(id);
     body.replaceChildren();
@@ -76,6 +80,7 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
       pin.onclick = () => {
         togglePin(village, state, id, mode);
         editing = false;
+        trainingPreview = null;
         redraw();
       };
     }
@@ -85,6 +90,40 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
     }
     const options = actionOptions(village, state, id, mode);
     const breakdown = renderDetails(body, state, id, mode, choices, plan);
+    if (pinned && !actions.isAutoTraining()) {
+      const preview = element('div', '', 'training-preview');
+      const renderTraining = () => {
+        const training = trainingPreview;
+        preview.replaceChildren();
+        const previewButton = control('Plan training', () => {
+          trainingPreview = pinnedTrainingPlan(village, state);
+          renderTraining();
+        }, true);
+        if (training === null) {
+          preview.append(previewButton);
+          return;
+        }
+        if (!training) {
+          text(preview, 'No training plan improves the expected finish in this life.');
+          preview.append(previewButton);
+          return;
+        }
+        const drills = training.steps.map((step) => nextTitle(step.id) + ' · Lv ' + step.target!.level);
+        text(preview, drills.join(' → '));
+        text(preview, 'Finish ≈ ' + duration(training.total) +
+          ' incl. ' + duration(training.preparation) + ' training');
+        text(preview, training.direct === undefined
+          ? 'Starting now exceeds the forecast window.'
+          : 'Start now with XP gains ≈ ' + duration(training.direct) + ' · Saves ≈ ' + duration(training.direct - training.total));
+        text(preview, 'Rechecks each level. You start the work.');
+        preview.append(control('Train automatically', () => {
+          trainingPreview = null;
+          actions.train();
+        }));
+      };
+      renderTraining();
+      body.append(preview);
+    }
     const fields = document.createDocumentFragment();
     const { targets: trained, training } = options;
     let attr = trained[0] as Attribute | undefined;

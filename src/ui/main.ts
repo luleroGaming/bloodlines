@@ -2,15 +2,17 @@ import { renderCombat, renderOutcome } from './outcomes.js';
 import { attackMs, monthMs, village } from '../../content/village.js';
 import { advance } from '../game/simulation.js';
 import { attack, encounter, retreat } from '../game/combat.js';
-import { beginLife, newWorld, stopActivity } from '../game/state.js';
+import { attributeLevel, beginLife, newWorld, recordNotice, stopActivity } from '../game/state.js';
 import { equip, setDefault, start } from '../game/commands.js';
+import { validGoal } from '../game/targets.js';
+import { pinnedTrainingPlan } from '../game/training-plan.js';
 import { renderActivities, supportButton } from './activity-list.js';
 import type { Choice } from '../game/model.js';
 import { control } from './presentation.js';
 import { openAction } from './panel.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createStepRuntime } from '../runtime.js';
-import { load, storeSnapshot } from './storage.js';
+import { load, storeDevQol, storeSnapshot } from './storage.js';
 import { renderStatus } from './hud.js';
 import { renderGlossary, renderHero, renderHistory } from './info.js';
 
@@ -27,14 +29,23 @@ function closePanel() {
   $('pin').onclick = null;
 }
 $('close-action').addEventListener('click', closePanel);
+const settings = document.querySelector<HTMLDetailsElement>('.village-settings')!;
+document.addEventListener('click', (event) => {
+  if (event.target instanceof Node && !settings.contains(event.target)) settings.open = false;
+});
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !resetDialog.open) closePanel();
+  if (event.key !== 'Escape' || resetDialog.open) return;
+  if (settings.open) {
+    settings.open = false;
+    settings.querySelector('summary')?.focus();
+  } else closePanel();
 });
 const resetDialog = $('reset-dialog') as HTMLDialogElement;
 let tab: Tab = 'village';
 let state = load();
 let lastSave = 0;
 let saveFailed = false;
+let trainingGoal: string | undefined;
 
 function save() {
   lastSave = performance.now();
@@ -51,7 +62,14 @@ function renderHud() {
 
 let lastSignature = '';
 const routine = createElapsedRuntime(monthMs, (months) => {
+  const target = state.active?.target;
   const elapsed = advance(village, state, months);
+  if (trainingGoal && !state.active) {
+    const finished = target && attributeLevel(state.life.xp[target.attribute]) >= target.level;
+    if (finished && trainingGoal === state.pinned && !state.life.ended && !startTrainingStep())
+      recordNotice(state, 'Training complete. Start the pinned activity when ready.');
+    if (!state.active) trainingGoal = undefined;
+  }
   return elapsed > 0 && !!(state.active || state.life.recovery) && !state.life.ended && !state.city.finished;
 });
 const fight = createStepRuntime(attackMs, () => {
@@ -107,13 +125,17 @@ function renderScreen() {
   renderActivities(screen, state, tab, {
     defaultButton,
     inspect(id, mode) {
-      refreshPanel = openAction(state, id, mode, { redraw, closePanel, defaultButton, begin: beginActivity });
+      refreshPanel = openAction(state, id, mode, {
+        redraw, closePanel, defaultButton, begin: beginActivity,
+        train: beginTraining, isAutoTraining: () => !!trainingGoal,
+      });
       panel.hidden = false;
     },
     encounter(id) {
       const now = performance.now();
       withRoutinePaused(now, () => {
         if (encounter(village, state, id)) {
+          trainingGoal = undefined;
           screen.scrollTop = 0;
           fight.start(now);
         }
@@ -147,8 +169,26 @@ function defaultButton(id: string) {
 function beginActivity(choice: Choice) {
   const now = performance.now();
   const started = withRoutinePaused(now, () => start(village, state, choice.id, choice.mode, choice));
-  if (started) routine.resume(now);
+  if (started) {
+    trainingGoal = undefined;
+    routine.resume(now);
+  }
   return started;
+}
+
+function startTrainingStep() {
+  const step = pinnedTrainingPlan(village, state)?.steps[0];
+  return !!step && start(village, state, step.id, step.mode, step);
+}
+
+function beginTraining() {
+  const now = performance.now();
+  const started = withRoutinePaused(now, startTrainingStep);
+  if (started) {
+    trainingGoal = state.pinned;
+    routine.resume(now);
+  } else recordNotice(state, 'No training plan improves the expected finish in this life.');
+  redraw();
 }
 
 for (const view of infoViews) {
@@ -171,11 +211,13 @@ $('pause').addEventListener('click', () => {
   redraw();
 });
 $('stop').addEventListener('click', () => {
+  trainingGoal = undefined;
   routine.pause(performance.now());
   stopActivity(state);
   redraw();
 });
 $('reset').addEventListener('click', () => {
+  settings.open = false;
   resetDialog.returnValue = '';
   resetDialog.showModal();
 });
@@ -184,12 +226,28 @@ resetDialog.addEventListener('close', () => {
   routine.stop();
   fight.stop();
   closePanel();
-  state = newWorld(village);
+  trainingGoal = undefined;
+  state = { ...newWorld(village), devUnlockQol: state.devUnlockQol };
   tab = 'village';
   redraw();
 });
 if (devBuild) {
   $('dev-speed').hidden = false;
+  $('dev-qol').hidden = false;
+  const unlocked = $('unlock-qol') as HTMLInputElement;
+  unlocked.checked = !!state.devUnlockQol;
+  unlocked.addEventListener('change', () => {
+    withRoutinePaused(performance.now(), () => {
+      state.devUnlockQol = unlocked.checked;
+      storeDevQol(unlocked.checked);
+      if (state.active && !validGoal(village, state, state.active)) {
+        stopActivity(state);
+        recordNotice(state, 'Target stopped. Requires more practice.');
+      }
+    });
+    closePanel();
+    redraw();
+  });
   $('fast').addEventListener('change', (event) => {
     routine.setSpeed((event.target as HTMLInputElement).checked ? 100 : 1, performance.now());
     redraw();

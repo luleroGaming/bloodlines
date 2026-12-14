@@ -1,6 +1,6 @@
 import { monthsToTarget } from './targets.js';
 import { attributeProgress, context } from './state.js';
-import { availableModes, isProject, visibleActivity } from './eligibility.js';
+import { availableModes, isPinnable, visibleActivity } from './eligibility.js';
 import { quote, workerOutput, progressOf, recoveryPlan } from './production.js';
 import type { Activity, Mode, Definition, Choice, State } from './model.js';
 import { attributes } from './model.js';
@@ -24,7 +24,7 @@ export function viewActions(def: Definition, state: State, group?: Activity['gro
 // Compare remaining work at today's rates, including XP from the preparation's supports.
 export function projectComparison(def: Definition, state: State, project: string, prep: Choice) {
   const action = def.activities[prep.id];
-  if (!isProject(def.activities[project]) || !action) return;
+  if (!isPinnable(def.activities[project]) || !action) return;
   const mode = availableModes(def, state, project)[0];
   if (!mode) return;
   const now = quote(def, state, project, mode).months;
@@ -73,7 +73,7 @@ export function canPin(
   mode: Mode,
   plan = quote(def, state, id, mode),
 ) {
-  return isProject(def.activities[id]) && (state.pinned === id || !plan.reason);
+  return isPinnable(def.activities[id]) && (state.pinned === id || !plan.reason);
 }
 
 export function activityDetails(def: Definition, state: State, id: string, mode: Mode) {

@@ -10,9 +10,9 @@ export function actionOptions(def: Definition, state: State, id: string, mode: M
   const practice = mastery(state, id);
   const primary = activity.modes[mode]!(context(def, state));
   const training = activity.group === 'training';
-  const custom = practice >= practiceMonths.customTarget;
+  const custom = state.devUnlockQol || practice >= practiceMonths.customTarget;
   const targets =
-    !activity.effort && (training || practice >= practiceMonths.nextLevel)
+    !activity.effort && (training || state.devUnlockQol || practice >= practiceMonths.nextLevel)
       ? attributes.filter((attr) => !!primary.xp?.[attr])
       : [];
   const repeat =

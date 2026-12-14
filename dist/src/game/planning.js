@@ -1,6 +1,6 @@
 import { monthsToTarget } from './targets.js';
 import { attributeProgress, context } from './state.js';
-import { availableModes, isProject, visibleActivity } from './eligibility.js';
+import { availableModes, isPinnable, visibleActivity } from './eligibility.js';
 import { quote, workerOutput, progressOf, recoveryPlan } from './production.js';
 import { attributes } from './model.js';
 // List the same production constraints that the detail panel and Start enforce.
@@ -21,7 +21,7 @@ export function viewActions(def, state, group) {
 // Compare remaining work at today's rates, including XP from the preparation's supports.
 export function projectComparison(def, state, project, prep) {
     const action = def.activities[prep.id];
-    if (!isProject(def.activities[project]) || !action)
+    if (!isPinnable(def.activities[project]) || !action)
         return;
     const mode = availableModes(def, state, project)[0];
     if (!mode)
@@ -72,7 +72,7 @@ export function activeProgress(def, state) {
     return { months, bar, reason: plan.reason };
 }
 export function canPin(def, state, id, mode, plan = quote(def, state, id, mode)) {
-    return isProject(def.activities[id]) && (state.pinned === id || !plan.reason);
+    return isPinnable(def.activities[id]) && (state.pinned === id || !plan.reason);
 }
 export function activityDetails(def, state, id, mode) {
     const crew = workerOutput(def, state);

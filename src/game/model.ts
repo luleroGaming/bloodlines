@@ -122,6 +122,7 @@ export type State = {
     finished: boolean;
   };
   pinned?: string;
+  devUnlockQol?: boolean;
   life: Life;
   support: Partial<Record<Material, string>>;
   active: Choice | null;

@@ -1,7 +1,7 @@
 import { validGoal } from './game/targets.js';
 import { lifeVariation, startingAge } from '../content/progression.js';
 import { attributes, materials, saveVersion } from './game/model.js';
-import { isProject } from './game/eligibility.js';
+import { isPinnable, isProject } from './game/eligibility.js';
 import type { Choice, Definition, Fighter, Life, State } from './game/model.js';
 
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
@@ -147,7 +147,7 @@ function validChoice(def: Definition, state: State, choice: Choice) {
   return validGoal(def, state, choice);
 }
 
-export function readVillageSave(text: string | null, def: Definition): State | null {
+export function readVillageSave(text: string | null, def: Definition, devUnlockQol = false): State | null {
   if (!text) return null;
   try {
     const state = JSON.parse(text) as State;
@@ -160,13 +160,15 @@ export function readVillageSave(text: string | null, def: Definition): State | n
     )
       return null;
     const { version, city, life, support, active, notice, pinned } = state;
+    state.devUnlockQol = devUnlockQol;
     if (
       active !== null &&
       (life.ended || life.combat || life.recovery || state.city.finished || !validChoice(def, state, active))
     )
       return null;
     const snapshot: State = { version, city, life, support, active, notice };
-    if (typeof pinned === 'string' && isProject(def.activities[pinned])) snapshot.pinned = pinned;
+    if (devUnlockQol) snapshot.devUnlockQol = true;
+    if (typeof pinned === 'string' && isPinnable(def.activities[pinned])) snapshot.pinned = pinned;
     return snapshot;
   } catch {
     return null;

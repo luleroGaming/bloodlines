@@ -39,6 +39,12 @@ Use the [UI guidelines](Bloodlines-UI-Guidelines.md) and compare before and afte
 6. Home I should advance to Home II in the open footer and appear as Home I in Logs. At the stage cap or after a one-off completion, close the unavailable activity. Info shows matching Hero and Glossary badges, this life's newest events first in Logs and permanent gains below.
 7. At death, center “You're DEAD!” and Next life. List each finished project once at its final Roman level. Show all inheritance below the button, then the life log. The successor starts with an empty log.
 
+## Pinned preparation and dev settings
+
+Pin Home I or an available craft and open **Plan training**. Compare the proposed drills and estimated finish with starting now. The forecast includes skill gains during work, assumes the current town and support choices, and uses the estimated lifespan. **Train automatically** rechecks after each level and stops when the planner finds no further improvement. Start the pinned activity yourself. Check that Stop ends the preparation and that the pin clears when the item or project finishes. Reload restores the current drill paused, with further automatic training requiring a new plan.
+
+Open Settings and dismiss it by tapping outside or pressing Escape. In the dev build, toggle **Unlock all QoL** and check that a fresh drill gains a custom target. Turn it off again to restore the mastery requirements. The toggle preserves earned mastery and ordinary prerequisites.
+
 ## Persistence and verification
 
 Switch away while training. Return to paused work. Reload, resume and finish the level. Repeat with partial construction and an active encounter. Check separate dev and release slots. An incompatible snapshot starts a fresh world.

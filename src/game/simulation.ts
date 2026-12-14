@@ -21,6 +21,7 @@ import type { Mode, Definition, Choice, State } from './model.js';
 function complete(def: Definition, state: State, choice: Choice) {
   const a = def.activities[choice.id],
     id = choice.id;
+  if (state.pinned === id) delete state.pinned;
   if (a.progress === 'item') {
     state.life.owned.push(a.grantsItem ?? id);
     delete state.life.progress[id];
@@ -32,7 +33,6 @@ function complete(def: Definition, state: State, choice: Choice) {
     }
   } else if (a.progress) {
     state.city.levels[id] = levels(state, id) + 1;
-    if (state.pinned === id) delete state.pinned;
     delete (a.progress === 'city' ? state.city.progress : state.life.progress)[id];
     state.life.touched = state.life.touched.filter((key) => key !== id);
   }
@@ -43,7 +43,9 @@ function complete(def: Definition, state: State, choice: Choice) {
   recordNotice(state, label + ' · ' + projectTitle(a, levels(state, id)), isProject(a) ? id : undefined);
 }
 
-export function advance(def: Definition, state: State, months: number, rng = Math.random) {
+export function advance(
+  def: Definition, state: State, months: number, rng = Math.random, forecast = false,
+) {
   let left = months;
   while (
     left > eps &&
@@ -65,7 +67,7 @@ export function advance(def: Definition, state: State, months: number, rng = Mat
       recordNotice(state, plan?.reason || 'Check rest.');
       break;
     }
-    const ageAt = deathAge(def, state);
+    const ageAt = forecast ? Infinity : deathAge(def, state);
     const levelAt = Math.min(
       ...attributes.map((id) => {
         const rate = plan?.xp?.[id] ?? 0;
@@ -79,7 +81,7 @@ export function advance(def: Definition, state: State, months: number, rng = Mat
       : (plan?.months ?? Infinity);
     const dt = Math.max(
       0,
-      Math.min(left, state.city.month + 1 - state.city.time, ageAt - state.life.age, levelAt, endAt),
+      Math.min(left, forecast ? Infinity : state.city.month + 1 - state.city.time, ageAt - state.life.age, levelAt, endAt),
     );
     for (const attr of attributes) state.life.xp[attr] += (plan?.xp?.[attr] ?? 0) * dt;
     for (const part of plan?.parts ?? [])
@@ -109,12 +111,14 @@ export function advance(def: Definition, state: State, months: number, rng = Mat
       recordNotice(state, active.target.attribute + ' Lv ' + active.target.level);
     }
     if (state.city.finished) break;
-    if (state.city.time + eps >= state.city.month + 1) {
+    if (!forecast && state.city.time + eps >= state.city.month + 1) {
       state.city.month++;
       demographicTick(def, state, rng);
     }
-    refreshGuild(def, state);
-    if (state.life.age + eps >= deathAge(def, state)) finishLife(state);
+    if (!forecast) {
+      refreshGuild(def, state);
+      if (state.life.age + eps >= deathAge(def, state)) finishLife(state);
+    }
     if (active && !state.active && !state.life.ended) {
       const repeat = active.repeat;
       if (repeat && levels(state, active.id) < repeat && !startReason(def, state, active))

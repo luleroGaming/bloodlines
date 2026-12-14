@@ -58,6 +58,9 @@ export function availableModes(def, state, id, c = context(def, state)) {
 export function isProject(activity) {
     return activity?.progress === 'city' || activity?.progress === 'site';
 }
+export function isPinnable(activity) {
+    return isProject(activity) || activity?.progress === 'item';
+}
 function revealed(a, c) {
     return (a.visibleFrom ?? (a.tier ?? 0) - 1) <= c.tier && (!a.reveal || a.reveal(c));
 }

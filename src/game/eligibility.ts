@@ -58,6 +58,10 @@ export function isProject(activity?: Activity) {
   return activity?.progress === 'city' || activity?.progress === 'site';
 }
 
+export function isPinnable(activity?: Activity) {
+  return isProject(activity) || activity?.progress === 'item';
+}
+
 function revealed(a: Activity, c: Context) {
   return (a.visibleFrom ?? (a.tier ?? 0) - 1) <= c.tier && (!a.reveal || a.reveal(c));
 }
