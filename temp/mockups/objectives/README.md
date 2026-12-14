@@ -4,7 +4,7 @@ These sketches share a disposable life at 6 game months per second. They never o
 
 - **A** keeps a goal above the tabs. Tap a project to inspect it before choosing.
 - **B** puts controls by your thumb. Tapping an available project while idle immediately changes the goal. Try inspecting a map node and deciding against it.
-- **C** puts the queue and controls in Plan. Check how often you switch tabs to compare options.
+- **C** puts training and its forecast above the whole queue in Plan. Start belongs to the first project. Try reordering the queue and check how the suggested level changes.
 
 ## Try three decisions
 

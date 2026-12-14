@@ -435,27 +435,29 @@ dialog p {
 .plan-card {
   background: #e3ecde;
   border: 1px solid #9caf9e;
-  padding: 0.4rem 0.55rem 0.65rem;
   border-radius: 6px;
+  padding: 4px 0 7px 6px;
+  font-size: 0.85rem;
+}
+.plan-top {
+  gap: 5px;
 }
 .plan .plan-title {
   flex: 1;
   text-align: left;
   font:
-    1.35rem Georgia,
+    1.17rem Georgia,
     serif;
   padding: 0;
   border: none;
+  overflow-wrap: anywhere;
 }
 .plan p {
   font-size: 0.88rem;
 }
-.plan-card .controls,
 .expanded .controls {
   gap: 6px;
 }
-.plan-card .train-pair,
-.plan-card .play,
 .expanded .train-pair,
 .expanded .play,
 .expanded .controls {
@@ -466,6 +468,7 @@ dialog p {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  width: auto;
 }
 :is(.plan-card, .expanded) .play svg {
   margin: 0;
@@ -474,9 +477,19 @@ dialog p {
 :is(.plan-card, .expanded) .play:after {
   content: 'Start';
 }
+.plan-card .play {
+  padding-inline: 8px;
+}
 .cost {
-  margin: 0.15rem 0;
-  font-size: 0.9rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 4px 8px 0 0;
+  font-size: 0.82rem;
+}
+.cost strong {
+  white-space: nowrap;
 }
 
 .plan h3 {
@@ -606,18 +619,29 @@ dialog p {
 @container phone (min-width:540px) and (max-height:480px) {
   .plan:has(.plan-card) {
     display: grid;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
   }
-  .plan:has(.plan-card) > * {
+  .plan:has(.plan-card) :is(.queue-row, .add) {
     grid-column: 2;
   }
-  .plan:has(.plan-card) .plan-card {
-    grid-area: 1/1/6/2;
-    align-self: start;
+  .plan:has(.plan-card) .preparation {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
   }
   .plan:has(.plan-card) h3 {
-    margin-top: 0;
+    grid-column: 1 / -1;
+    margin-top: 0.3rem;
+  }
+  .plan:has(.plan-card) .plan-card {
+    grid-column: 1;
+    grid-row: span 2;
+    align-self: start;
+  }
+  .plan:has(.plan-card) .add {
+    margin-top: 2px;
   }
 }
 @container phone (max-width:330px) {
@@ -662,9 +686,16 @@ dialog p {
   opacity: 0.65;
 }
 .phone .expanded .train,
-.plan-card .train-pair .train {
+.preparation .train-pair .train {
   flex-direction: row;
   gap: 5px;
+}
+.preparation .train-pair .train {
+  justify-content: space-between;
+  padding-inline: 9px;
+}
+.preparation .level {
+  white-space: nowrap;
 }
 .level {
   display: inline-flex;
@@ -712,6 +743,12 @@ dialog p {
   flex: 1;
   min-width: 0;
   background: transparent;
+}
+.preparation .queue-forecast,
+.preparation p {
+  background: transparent;
+  padding: 0;
+  margin: 3px 0 0;
 }
 .plan .reach {
   font-size: 0.84rem;

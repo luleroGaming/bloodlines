@@ -98,17 +98,17 @@ export function mount(phone, session, menu) {
   function edge(outcome) {
     return outcome.months !== undefined ? 'Done' : '#' + (outcome.index + 1) + ' ' + percent(outcome);
   }
-  function forecastLine(before, after) {
+  function forecastLine(before, after, totalLabel = 'Queue') {
     const gain = advantage(before, after);
     if (gain === undefined)
       return el('span', after.unavailable ? 'No time for prep' : 'Queue blocked', 'warning');
     const full = before.months !== undefined && after.months !== undefined;
     const same = !full && before.id === after.id;
     const label = full
-      ? 'Queue · ' + duration(after.months)
+      ? totalLabel + ' · ' + duration(after.months)
       : same
-        ? 'Life end · ' + title(before.id)
-        : 'Life end';
+        ? 'At death · ' + title(before.id)
+        : 'At death';
     const line = box('comparison project-preview', el('span', label));
     const delta = Math.abs(gain) < 0.005 ? '±0 mo' : (gain > 0 ? '−' : '+') + duration(Math.abs(gain));
     if (!full) line.append(el('span', (same ? percent(before) : edge(before)) + ' →'));
@@ -143,6 +143,30 @@ export function mount(phone, session, menu) {
     loop.disabled = !m.drill;
     return loop;
   }
+  function trainingControls() {
+    const plan = m.layout === 'C';
+    const count = m.plan.length;
+    const scope = count === 1 ? '1 project' : count === 2 ? 'both projects' : 'all ' + count + ' projects';
+    const label = 'Train for ' + scope;
+    const train = button(plan ? label : 'Train', () => m.train(), 'train quiet');
+    train.disabled = !m.drill;
+    if (m.drill) {
+      const { attribute, level } = m.drill.choice.target;
+      const badge = stat(attribute);
+      train.title = title(m.drill.choice.id) + ' +1 for queue';
+      if (plan) {
+        badge.append(' → ' + level);
+        train.setAttribute('aria-label', label + ', ' + attribute + ' to ' + level);
+      } else train.setAttribute('aria-label', 'Train');
+      train.append(badge);
+    }
+    return paired(train);
+  }
+  function startButton() {
+    const start = button('Start ' + title(m.goal), () => m.play(m.work), 'primary', 'play');
+    start.disabled = !m.work;
+    return start;
+  }
   function controls() {
     const row = box('controls');
     if (m.running) {
@@ -158,38 +182,27 @@ export function mount(phone, session, menu) {
         m.guided ? paired(toggle) : toggle,
         button('Stop', () => m.stop(), 'quiet', 'stop'),
       );
-    } else if (m.goal) {
-      const train = button('Train', () => m.train(), 'train quiet');
-      train.disabled = !m.drill;
-      train.setAttribute('aria-label', 'Train');
-      if (m.drill) {
-        train.title = title(m.drill.choice.id) + ' +1 for queue';
-        train.append(stat(m.drill.choice.target.attribute));
-      }
-
-      const start = button('Start ' + title(m.goal), () => m.play(m.work), 'primary', 'play');
-      start.disabled = !m.work;
-      row.append(paired(train), start);
-    }
+    } else if (m.goal) row.append(trainingControls(), startButton());
     return row;
   }
   function strip() {
+    const active = m.running && (m.layout === 'C' || !m.goal) ? m.state.active.id : m.goal;
+    const label = active ? title(active) : 'Choose a goal';
     const col = button(
-      m.goal ? title(m.goal) : 'Choose a goal',
+      label,
       () => {
-        if (m.goal) {
-          if (m.inspect === m.goal) {
+        if (active) {
+          if (m.inspect === active) {
             close();
             return;
           }
           m.prior = null;
-          m.inspect = m.goal;
-          if (m.tab === 'Plan') m.tab = tabFor(m.goal);
+          m.inspect = active;
+          if (m.tab === 'Plan') m.tab = tabFor(active);
         } else tab('Village');
       },
       'summary quiet',
     );
-    const label = m.goal ? title(m.goal) : m.running ? title(m.state.active.id) : 'Choose a goal';
     col.replaceChildren(el('strong', label));
     status = el('span');
     col.append(status);
@@ -230,7 +243,7 @@ export function mount(phone, session, menu) {
     const target = m.state.active.target;
     const task = target
       ? target.attribute + ' → ' + target.level
-      : m.goal === m.state.active.id
+      : m.layout === 'C' || m.goal === m.state.active.id
         ? 'Working'
         : title(m.state.active.id);
     status.textContent =
@@ -261,7 +274,7 @@ export function mount(phone, session, menu) {
     const group = game.activities[id].group;
     return group === 'territory'
       ? 'Explore'
-      : group === 'craft' || group === 'training'
+      : group === 'craft' || group === 'training' || group === 'recruitment'
         ? 'Actions'
         : 'Village';
   }
@@ -291,6 +304,37 @@ export function mount(phone, session, menu) {
     }
     return grid;
   }
+  function preparation() {
+    const section = box('preparation', trainingControls());
+    if (m.drill) {
+      section.append(box('queue-forecast', forecastLine(m.baseline, m.drill.after, 'With training')));
+    } else {
+      const reason = m.baseline.blocked ? 'Queue blocked' : 'No level improves this queue';
+      section.append(el('p', reason));
+    }
+    return section;
+  }
+  function projectName(id, style) {
+    return button(
+      title(id),
+      () => {
+        m.tab = tabFor(id);
+        m.inspect = id;
+      },
+      'quiet ' + style,
+    );
+  }
+  function firstProject() {
+    const row = box('plan-top', el('b', '#1'), projectName(m.goal, 'plan-title'));
+    if (!m.running)
+      row.append(
+        startButton(),
+        button('Remove goal', () => m.remove(m.goal), 'quiet', 'close'),
+      );
+    const info = box('cost', el('span', activityHint(m.goal)));
+    if (!m.running) info.append(el('strong', m.work ? '≈ ' + duration(m.work.months) : 'Locked'));
+    return box('plan-card', row, info);
+  }
   function queue() {
     const main = box('plan');
     if (!m.goal) {
@@ -300,42 +344,17 @@ export function mount(phone, session, menu) {
       );
       return main;
     }
-    if (m.layout === 'C' && !m.running) {
-      const open = button(
-        title(m.goal),
-        () => {
-          m.tab = tabFor(m.goal);
-          m.inspect = m.goal;
-        },
-        'quiet plan-title',
-      );
-      const row = box(
-        'plan-top',
-        open,
-        button('Remove goal', () => m.remove(m.goal), 'quiet', 'close'),
-      );
-      const goal = box('plan-card', row, el('p', activityHint(m.goal)));
-      const cost = box('cost', el('strong', m.work ? '≈ ' + duration(m.work.months) : 'Locked'));
-      goal.append(cost);
-      goal.append(controls());
-      main.append(goal);
-    }
-    if (!m.running && m.drill) {
+    if (m.layout === 'C') {
+      if (!m.running) main.append(preparation());
+      main.append(el('h3', 'Queue'), firstProject());
+    } else if (!m.running && m.drill) {
       const lesson = el('b', '+1 ', 'level');
       lesson.append(attributeBadge(m.drill.choice.target.attribute));
       main.append(box('queue-forecast', lesson, forecastLine(m.baseline, m.drill.after)));
     } else if (!m.running && m.baseline?.id)
-      main.append(el('p', 'Life end · ' + edge(m.baseline) + ' · ' + title(m.baseline.id), 'reach'));
-    main.append(el('h3', 'Up next · ' + m.next.length));
+      main.append(el('p', 'At death · ' + edge(m.baseline) + ' · ' + title(m.baseline.id), 'reach'));
+    if (m.layout !== 'C') main.append(el('h3', 'Up next · ' + m.next.length));
     m.next.forEach((id, i) => {
-      const name = button(
-        title(id),
-        () => {
-          m.tab = tabFor(id);
-          m.inspect = id;
-        },
-        'quiet name',
-      );
       const up = button('Move ' + title(id) + ' up', () => m.move(i + 1, -1), 'quiet', 'up');
       up.disabled = !i && m.running;
       const down = button('Move ' + title(id) + ' down', () => m.move(i + 1, 1), 'quiet', 'down');
@@ -344,7 +363,7 @@ export function mount(phone, session, menu) {
         box(
           'queue-row',
           el('b', '#' + (i + 2)),
-          name,
+          projectName(id, 'name'),
           up,
           down,
           button('Remove ' + title(id), () => m.remove(id), 'quiet', 'close'),
