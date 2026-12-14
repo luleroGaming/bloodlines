@@ -1,6 +1,6 @@
 import { Session, scenes, speed } from './session.js';
 import { mount } from './phone.js';
-import { control, element } from '../../src/ui/presentation.js';
+import { control, element } from '../../../src/ui/presentation.js';
 
 const layouts = {
   A: ['Top bar', 'Inspect first. Set the goal or add it to the queue.'],

@@ -1,10 +1,10 @@
-import { village as game } from '../../content/village.js';
-import { capacity, remainingLife } from '../../src/game/state.js';
-import { activityDetails, projectComparison, viewActions } from '../../src/game/planning.js';
-import { monthsToTarget } from '../../src/game/targets.js';
-import { availableModes, isPinnable } from '../../src/game/eligibility.js';
-import { renderDetails } from '../../src/ui/activity-details.js';
-import { renderHero } from '../../src/ui/info.js';
+import { village as game } from '../../../content/village.js';
+import { attributeLevel, capacity, remainingLife } from '../../../src/game/state.js';
+import { activityDetails, viewActions } from '../../../src/game/planning.js';
+import { monthsToTarget } from '../../../src/game/targets.js';
+import { availableModes, isPinnable } from '../../../src/game/eligibility.js';
+import { renderDetails } from '../../../src/ui/activity-details.js';
+import { renderHero } from '../../../src/ui/info.js';
 import {
   actionLabel,
   activityHint,
@@ -16,7 +16,9 @@ import {
   element as el,
   fmt,
   iconPath,
-} from '../../src/ui/presentation.js';
+} from '../../../src/ui/presentation.js';
+import { projectQueue, advantage } from './forecast.js';
+import { villageMap } from './map.js';
 import { speed } from './session.js';
 
 const symbols = {
@@ -83,6 +85,51 @@ export function mount(phone, session, menu) {
       picker,
     );
   }
+  function stat(attribute) {
+    const value = attributeLevel(m.state.life.xp[attribute]);
+    const cell = el('span', '', 'level');
+    cell.append(attributeBadge(attribute), String(value));
+    cell.setAttribute('aria-label', attribute + ' ' + value);
+    return cell;
+  }
+  function percent(outcome) {
+    return Math.min(99, Math.round(100 * outcome.fraction)) + '%';
+  }
+  function edge(outcome) {
+    return outcome.months !== undefined ? 'Done' : '#' + (outcome.index + 1) + ' ' + percent(outcome);
+  }
+  function forecastLine(before, after) {
+    const gain = advantage(before, after);
+    if (gain === undefined)
+      return el('span', after.unavailable ? 'No time for prep' : 'Queue blocked', 'warning');
+    const full = before.months !== undefined && after.months !== undefined;
+    const same = !full && before.id === after.id;
+    const label = full
+      ? 'Queue · ' + duration(after.months)
+      : same
+        ? 'Life end · ' + title(before.id)
+        : 'Life end';
+    const line = box('comparison project-preview', el('span', label));
+    const delta = Math.abs(gain) < 0.005 ? '±0 mo' : (gain > 0 ? '−' : '+') + duration(Math.abs(gain));
+    if (!full) line.append(el('span', (same ? percent(before) : edge(before)) + ' →'));
+    const result = el(
+      'strong',
+      full ? delta : same ? percent(after) : edge(after),
+      gain > 0 ? 'time-saved' : gain < 0 ? 'time-added' : '',
+    );
+    line.append(result);
+    if (!full)
+      line.title = [before, after]
+        .map((r) => (r.id ? title(r.id) + ' · ' + edge(r) : 'Queue done'))
+        .join(' → ');
+    return line;
+  }
+  function paired(train) {
+    const group = box('train-pair', train, loopButton());
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Queue training');
+    return group;
+  }
   function loopButton() {
     const loop = button(
       'Loop training',
@@ -107,19 +154,22 @@ export function mount(phone, session, menu) {
         'primary',
         m.paused ? 'play' : 'pause',
       );
-      if (m.guided) row.append(loopButton());
       row.append(
-        toggle,
+        m.guided ? paired(toggle) : toggle,
         button('Stop', () => m.stop(), 'quiet', 'stop'),
       );
     } else if (m.goal) {
       const train = button('Train', () => m.train(), 'train quiet');
       train.disabled = !m.drill;
-      if (m.drill) train.title = title(m.drill.choice.id) + ' +1';
+      train.setAttribute('aria-label', 'Train');
+      if (m.drill) {
+        train.title = title(m.drill.choice.id) + ' +1 for queue';
+        train.append(stat(m.drill.choice.target.attribute));
+      }
 
       const start = button('Start ' + title(m.goal), () => m.play(m.work), 'primary', 'play');
       start.disabled = !m.work;
-      row.append(train, loopButton(), start);
+      row.append(paired(train), start);
     }
     return row;
   }
@@ -155,11 +205,6 @@ export function mount(phone, session, menu) {
           : m.layout === 'B'
             ? 'Tap a project'
             : 'Inspect a project';
-    }
-    if (!m.running && m.inspect === m.goal && m.layout === 'A' && m.drill?.direct) {
-      status.textContent =
-        m.drill.choice.target.attribute + ' +1 · −' + duration(m.drill.direct - m.drill.total);
-      status.className = 'saving';
     }
     const expanded = m.layout === 'B' && m.goal && m.goal === m.inspect && !m.running;
     const bar = expanded ? box('work-bar expanded', controls()) : box('work-bar', col, controls());
@@ -231,11 +276,13 @@ export function mount(phone, session, menu) {
       );
       b.dataset.id = id;
       addButtonIcon(b, actionIcon(id), reason ? 'Locked' : undefined);
+      if (group === 'training')
+        b.querySelector('.activity-label').append(stat(m.drillChoice(id).target.attribute));
       if (reason) b.classList.add('locked');
       if (active) b.classList.add('chosen');
       if (id === m.inspect) b.classList.add('selected');
       const index = m.next.indexOf(id);
-      if (index >= 0) b.append(el('span', String(index + 1), 'position'));
+      if (index >= 0) b.append(el('span', '#' + (index + 2), 'position'));
       if (m.drill?.choice.id === id) {
         b.classList.add('recommended-training');
         b.append(el('span', '↗', 'activity-marker training-marker'));
@@ -269,17 +316,16 @@ export function mount(phone, session, menu) {
       );
       const goal = box('plan-card', row, el('p', activityHint(m.goal)));
       const cost = box('cost', el('strong', m.work ? '≈ ' + duration(m.work.months) : 'Locked'));
-      if (m.drill) {
-        const { choice, direct, total } = m.drill;
-        cost.append(
-          attributeBadge(choice.target.attribute),
-          el('span', '+1'),
-          el('b', direct ? '−' + duration(direct - total) : 'Recommended'),
-        );
-      }
-      goal.append(cost, controls());
+      goal.append(cost);
+      goal.append(controls());
       main.append(goal);
     }
+    if (!m.running && m.drill) {
+      const lesson = el('b', '+1 ', 'level');
+      lesson.append(attributeBadge(m.drill.choice.target.attribute));
+      main.append(box('queue-forecast', lesson, forecastLine(m.baseline, m.drill.after)));
+    } else if (!m.running && m.baseline?.id)
+      main.append(el('p', 'Life end · ' + edge(m.baseline) + ' · ' + title(m.baseline.id), 'reach'));
     main.append(el('h3', 'Up next · ' + m.next.length));
     m.next.forEach((id, i) => {
       const name = button(
@@ -297,7 +343,7 @@ export function mount(phone, session, menu) {
       main.append(
         box(
           'queue-row',
-          el('b', String(i + 1)),
+          el('b', '#' + (i + 2)),
           name,
           up,
           down,
@@ -340,10 +386,10 @@ export function mount(phone, session, menu) {
         stat.append(el('strong', String(value)));
         stats.append(stat);
       }
-      listArea.append(stats, list('town'), list('recruitment'));
+      listArea.append(stats, list('town'));
     }
-    if (m.tab === 'Actions') listArea.append(list('training'), list('craft'));
-    if (m.tab === 'Explore') listArea.append(list('territory'));
+    if (m.tab === 'Actions') listArea.append(list('training'), list('recruitment'), list('craft'));
+    if (m.tab === 'Explore') listArea.append(villageMap(m, button, () => tab('Village')));
     if (m.tab === 'Info') renderHero(listArea, m.state);
     return listArea;
   }
@@ -359,6 +405,19 @@ export function mount(phone, session, menu) {
       );
       start.disabled = m.running;
       bar.append(start);
+      if (data.worker && availableModes(game, m.state, id).length > 1) {
+        const alt = m.mode(id) === 'F' ? 'P' : 'F';
+        const other = button(
+          (alt === 'P' ? 'Pay' : 'Persuade') + ' ⇄',
+          () => {
+            m.method = alt;
+          },
+          'quiet',
+        );
+        other.title = 'Switch to ' + (alt === 'P' ? 'persuasion' : 'payment');
+        other.disabled = m.running;
+        bar.prepend(other);
+      }
     } else if (id === m.goal) {
       if (m.prior?.length) {
         bar.append(button('Undo selection', () => m.undo(false), 'quiet', 'back'));
@@ -409,37 +468,25 @@ export function mount(phone, session, menu) {
   function details(id) {
     const mode = m.mode(id),
       plan = activityDetails(game, m.state, id, mode);
+    if (id === m.goal && !m.running && m.work?.months != null) plan.months = m.work.months;
     const header = box(
       'sheet-title',
       el('h2', title(id)),
       actions(id, plan),
       button('Close details', close, 'quiet', 'close'),
     );
+    if (game.activities[id].group === 'training')
+      header.querySelector('h2').append(stat(m.drillChoice(id).target.attribute));
     const sheet = box('sheet', header, el('p', activityHint(id)));
     if (plan.reason) {
       sheet.append(el('p', plan.reason, 'warning'));
       return sheet;
     }
     const data = game.activities[id];
-    if (m.goal && (data.group === 'training' || data.worker)) {
+    if (m.goal && !m.running && (data.group === 'training' || data.worker)) {
       const choice = data.worker ? { id, mode } : m.drillChoice(id);
-      const result = projectComparison(game, m.state, m.goal, choice);
-      if (result) {
-        const { preparation, after, saved } = result;
-        sheet.append(
-          box(
-            'comparison project-preview',
-            el('span', title(m.goal)),
-            el('span', actionIcon(id) + ' + ' + actionIcon(m.goal), 'formula'),
-            el('span', duration(preparation + after)),
-            el(
-              'strong',
-              (saved > 0 ? '−' : '+') + duration(Math.abs(saved)),
-              saved > 0 ? 'time-saved' : 'time-added',
-            ),
-          ),
-        );
-      }
+      const after = projectQueue(m.state, m.plan, choice);
+      sheet.append(forecastLine(m.baseline, after));
     }
     const split = renderDetails(sheet, m.state, id, mode, availableModes(game, m.state, id), plan);
     if (data.group === 'training' && plan.xp) {

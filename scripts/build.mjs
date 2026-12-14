@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync } from 'node:fs';
+import { publishPreviews } from './previews.mjs';
 import { cp, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -22,17 +22,7 @@ try {
   });
   await cp(join(root, 'public'), output, { recursive: true });
   if (devBuild) {
-    await cp(join(root, 'docs', 'balance'), join(output, 'balance'), { recursive: true });
-    const previews = join(root, 'temp');
-    if (existsSync(previews)) {
-      await cp(previews, join(output, 'temp'), {
-        recursive: true,
-        filter: (path) => {
-          const entry = lstatSync(path);
-          return entry.isDirectory() || (entry.isFile() && /\.(html|css|js)$/.test(path));
-        },
-      });
-    }
+    await publishPreviews(root, output);
     await writeFile(join(output, 'src', 'build-info.js'), 'export const devBuild = true;\n');
   }
 

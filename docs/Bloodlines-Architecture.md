@@ -36,7 +36,7 @@ Test the locked, available and completed states. Check what survives a new life 
 
 ## Balance tools
 
-[The simulator](../scripts/balance/) imports the release build. `run.mjs` defines play styles and milestones to pursue. `player.mjs` handles commands, clocks and seeded randomness. `timeline.mjs` observes event types, `founders.mjs` runs short opening experiments and `report.mjs` selects the median replays. Only the experiment runner changes costs on a private copy of the definition. The [report viewer](balance/) reads generated data without access to the game or its saves. The dev build copies this directory to `/balance/` under the site root.
+[The simulator](../scripts/balance/) imports the release build. `run.mjs` defines play styles and milestones to pursue. `player.mjs` handles commands, clocks and seeded randomness. `timeline.mjs` observes event types, `founders.mjs` runs short opening experiments and `report.mjs` selects the median replays. Only the experiment runner changes costs on a private copy of the definition. The [report viewer](../temp/analysis/progression/) reads generated data without access to the game or its saves. The dev build copies this directory to `/temp/analysis/progression/` under the site root.
 
 ## Verification
 

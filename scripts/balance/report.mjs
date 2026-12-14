@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { village, monthMs, attackMs } from '../../dist/content/village.js';
 import { founders } from './founders.mjs';
 import { seeds } from './player.mjs';
@@ -54,8 +54,10 @@ const trials = experiments.map(([label, opts]) => {
   return { label, runs: summaries(runs) };
 });
 const data = { monthMs, attackMs, routes, trials, founders: founders() };
+const output = new URL('../../temp/analysis/progression/', import.meta.url);
+await mkdir(output, { recursive: true });
 await writeFile(
-  new URL('../../docs/balance/data.js', import.meta.url),
+  new URL('data.js', output),
   '// Generated with npm run balance. Event fields are defined in report.js.\nwindow.progression = ' +
     JSON.stringify(data).replaceAll('],[', '],\n[') +
     ';\n',

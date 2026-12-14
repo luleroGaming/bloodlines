@@ -1,6 +1,6 @@
 # Bloodlines roadmap
 
-The [progression audit](Progression.md) records the current pacing evidence. Use the [first-life playtest](Bloodlines-First-Life-Playtest.md) and [playthrough](Playthrough.md) to check how the proposed changes feel.
+The [progression audit](../temp/analysis/progression/README.md) records the current pacing evidence. Use the [first-life playtest](Bloodlines-First-Life-Playtest.md) and [playthrough](Playthrough.md) to check how the proposed changes feel.
 
 ## Next iteration
 

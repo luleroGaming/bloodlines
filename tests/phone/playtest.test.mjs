@@ -1,4 +1,5 @@
 import { after, before, test } from 'node:test';
+import { existsSync } from 'node:fs';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
@@ -127,7 +128,10 @@ test('Pin, train and start the project from the same tab', async (t) => {
   assert(await play.isDisabled());
   await tap('Start Home I');
   await page.locator('#active-title').getByText('Home I', { exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Village', exact: true }).getAttribute('aria-current'), 'true');
+  assert.equal(
+    await page.getByRole('button', { name: 'Village', exact: true }).getAttribute('aria-current'),
+    'true',
+  );
   assert(await page.getByRole('button', { name: 'Start Home I', exact: true }).isDisabled());
 });
 
@@ -206,8 +210,10 @@ test('Flee and latest turn stay visible after a long fight', async (t) => {
 });
 
 test('Progression report filters and timing fit a small phone', async (t) => {
+  if (!existsSync('dist-dev/temp/analysis/progression/index.html')) return t.skip('No temporary report');
   const { page } = await phone(t, 320, 568);
   await page.goto(url + '/balance/');
+  await page.waitForURL('**/temp/analysis/progression/');
   const entries = page.locator('#events tr');
   await entries.first().waitFor();
   const first = await entries.count();

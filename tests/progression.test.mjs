@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { run } from '../scripts/balance/run.mjs';
 import { monthMs, attackMs } from '../dist/content/village.js';
 
-const source = readFileSync(new URL('../docs/balance/data.js', import.meta.url), 'utf8');
-const data = JSON.parse(source.split('window.progression = ')[1].trim().slice(0, -1));
+const file = new URL('../temp/analysis/progression/data.js', import.meta.url);
+const data = existsSync(file)
+  ? JSON.parse(readFileSync(file, 'utf8').split('window.progression = ')[1].trim().slice(0, -1))
+  : null;
 
-test('The published timelines preserve command order, first uses and real time', () => {
+test('The published timelines preserve command order, first uses and real time', { skip: !data }, () => {
   assert.equal(data.monthMs, monthMs);
   assert.equal(data.attackMs, attackMs);
   for (const route of data.routes) {
@@ -37,12 +39,14 @@ test('The published timelines preserve command order, first uses and real time',
   }
 });
 
-test('The reference Explorer still reaches the guild at the published time', () => {
-  const reference = data.routes.find((r) => r.strategy === 'Explorer');
-  const runNow = run('Explorer', reference.seed);
+test('Explorer reaches the guild and matches any published study', () => {
+  const reference = data?.routes.find((r) => r.strategy === 'Explorer');
+  const runNow = run('Explorer', reference?.seed ?? 108);
+  assert.equal(runNow.phases.at(-1).name, 'Guild');
+  if (!reference) return;
   assert(
     Math.abs(runNow.time - reference.time) < 1e-5,
-    'Pacing changed. Run npm run balance and review docs/Progression.md.',
+    'Pacing changed. Run npm run balance and review temp/analysis/progression/README.md.',
   );
   assert.equal(runNow.life, reference.life);
   assert.equal(runNow.commands, reference.commands);

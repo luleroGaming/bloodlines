@@ -1,6 +1,6 @@
 # First-life phone playtest
 
-[Play](https://lulerogaming.github.io/bloodlines/) · [First run without strategy hints](Playthrough.md) · [Measured progression](Progression.md)
+[Play](https://lulerogaming.github.io/bloodlines/) · [First run without strategy hints](Playthrough.md) · [Measured progression](../temp/analysis/progression/README.md)
 
 Start a fresh world in a separate browser profile. Leave 100× off for the first life. Note the first permanent gain you wanted, when it arrived and the moment you first wanted to skip time.
 
@@ -49,4 +49,4 @@ Open Settings and dismiss it by tapping outside or pressing Escape. In the dev b
 
 Switch away while training. Return to paused work. Reload, resume and finish the level. Repeat with partial construction and an active encounter. Check separate dev and release slots. An incompatible snapshot starts a fresh world.
 
-Run `npm test` and `npm run test:phone`. For pacing changes run `npm run balance` and review the [route comparison](Progression.md).
+Run `npm test` and `npm run test:phone`. For pacing changes run `npm run balance` and review the [route comparison](../temp/analysis/progression/README.md).

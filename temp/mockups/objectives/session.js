@@ -1,12 +1,13 @@
 // Each phone runs a disposable world. No storage, clock or game bootstrap imports.
-import { village as game } from '../../content/village.js';
-import { newWorld, stopActivity, threshold, beginLife } from '../../src/game/state.js';
-import { actionOptions, activityChoice } from '../../src/game/targets.js';
-import { start } from '../../src/game/commands.js';
-import { advance } from '../../src/game/simulation.js';
-import { availableModes, visibleActivity } from '../../src/game/eligibility.js';
-import { activeProgress } from '../../src/game/planning.js';
-import { pinnedTrainingPlan, pinnedWork } from '../../src/game/training-plan.js';
+import { village as game } from '../../../content/village.js';
+import { newWorld, stopActivity, threshold, beginLife } from '../../../src/game/state.js';
+import { actionOptions, activityChoice } from '../../../src/game/targets.js';
+import { start } from '../../../src/game/commands.js';
+import { advance } from '../../../src/game/simulation.js';
+import { availableModes, visibleActivity } from '../../../src/game/eligibility.js';
+import { activeProgress } from '../../../src/game/planning.js';
+import { prepare, projectQueue } from './forecast.js';
+import { pinnedWork } from '../../../src/game/training-plan.js';
 
 const random = () => 0.25;
 export const speed = 6;
@@ -14,6 +15,9 @@ export const scenes = {
   ready: 'Ready',
   empty: 'No goal',
   train: 'Training',
+  short: 'Fits life',
+  beyond: 'Long queue',
+  map: 'Map',
   build: 'Building',
   queue: 'Queue',
   long: 'Long names',
@@ -34,6 +38,7 @@ export class Session {
     this.tab = 'Village';
     this.adding = false;
     this.inspect = null;
+    this.method = 'F';
     this.loop = false;
     this.paused = false;
     this.prior = null;
@@ -42,6 +47,17 @@ export class Session {
     if (scene !== 'empty') {
       s.pinned = 'home';
       this.next = ['spring', 'farm.village'];
+    }
+    if (scene === 'short' || scene === 'beyond') {
+      if (scene === 'short') this.next = [];
+      this.tab = 'Actions';
+      this.inspect = 'train.dex';
+    }
+    if (scene === 'map') {
+      this.tab = 'Explore';
+      s.city.levels['farm.village'] = 1;
+      s.pinned = 'forest.deep';
+      this.next = ['workshop'];
     }
     if (scene === 'long') {
       s.city.levels.bench = 1;
@@ -68,11 +84,16 @@ export class Session {
 
   refresh() {
     this.work = pinnedWork(game, this.state);
-    this.drill = pinnedTrainingPlan(game, this.state);
+    if (this.work) this.work.months = projectQueue(this.state, [this.goal]).months ?? this.work.months;
+    const { baseline, drill } = prepare(this.state, this.plan);
+    this.baseline = baseline;
+    this.drill = drill;
   }
 
   mode(id) {
-    return availableModes(game, this.state, id)[0] ?? Object.keys(game.activities[id].modes)[0];
+    const modes = availableModes(game, this.state, id);
+    if (game.activities[id].worker && modes.includes(this.method)) return this.method;
+    return modes[0] ?? Object.keys(game.activities[id].modes)[0];
   }
   get goal() {
     return this.state.pinned;
@@ -96,6 +117,7 @@ export class Session {
   choose(id, canPlan) {
     this.prior = null;
     this.inspect = id;
+    this.method = 'F';
     if (this.layout === 'B' && !this.adding && canPlan && !this.running && this.goal !== id) {
       const prior = this.plan;
       // Picking a queued project swaps it with the old goal, keeping both.

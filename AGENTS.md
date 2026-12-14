@@ -17,7 +17,7 @@
 
 - Review the player decision behind a change. State what becomes possible, what it costs and what the next life keeps. Count every permanent gain as a project, including discoveries. A founder should be able to earn one substantial build with modest preparation. Two should reward planning. Quick scouting can reveal a bigger commitment.
 - Prefer clear choices over extra controls. Follow the [UI guidelines](docs/Bloodlines-UI-Guidelines.md). Keep future ideas in proposals and distinguish measured results from design targets.
-- Compare the time to the first new option with the time to its first use. Check long gaps and clusters, the role of population between thresholds, and whether waiting involves a useful decision. Use [the progression study](docs/Progression.md) as a reference.
+- Compare the time to the first new option with the time to its first use. Check long gaps and clusters, the role of population between thresholds, and whether waiting involves a useful decision. Use [the progression study](temp/analysis/progression/README.md) as a reference.
 
 ## Verification
 

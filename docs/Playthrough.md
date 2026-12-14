@@ -39,7 +39,7 @@ Paying the Helper took about 23 months. Manual labor earned the fee and raised S
 
 The project estimate assumes current rates. Skill gains during work can bring completion forward and reverse a shortfall warning.
 
-Compare your first long wait and the first change of plan with the [simulated milestones](Progression.md). Try filtering [the timeline](https://lulerogaming.github.io/bloodlines/balance/) by first actions and then by new options.
+Compare your first long wait and the first change of plan with the [simulated milestones](../temp/analysis/progression/README.md). Try filtering [the timeline](https://lulerogaming.github.io/bloodlines/temp/analysis/progression/) by first actions and then by new options.
 
 The two automated test routes verify that the guild is reachable. They use deterministic luck and scripted preparation, including deliberate waits for a new life. Their life counts are poor targets for human pacing.
 

@@ -1,6 +1,6 @@
 # Road to the guild
 
-[Explore the timeline](https://lulerogaming.github.io/bloodlines/balance/) · [Play on a phone](https://lulerogaming.github.io/bloodlines/) · [Spoiler-light playtest](Playthrough.md)
+[Explore the timeline](https://lulerogaming.github.io/bloodlines/temp/analysis/progression/) · [Play on a phone](https://lulerogaming.github.io/bloodlines/) · [Spoiler-light playtest](../../../docs/Playthrough.md)
 
 **Keep the earned first build. Redesign the stretch from 10 to 22 people first.** In the reference run the founder discovers two places, hires a worker and builds Home I in just over five minutes. By life six the player has already tried 26 different actions. The next one comes **2 h 19 min later**, on life 22. In between, the player issues 119 more commands, including successors and training, and finishes 22 more farm and housing levels.
 
@@ -24,7 +24,7 @@ The clock includes work, deliberate rest, recovery and combat. Reading, menus, p
 
 ## A run in real time
 
-Explorer, seed 108. The [full timeline](https://lulerogaming.github.io/bloodlines/balance/) lists all 560 recorded events, with filters for first actions, new options, first results, controls, every project level and options left unused. The gap column follows the current filter.
+Explorer, seed 108. The [full timeline](https://lulerogaming.github.io/bloodlines/temp/analysis/progression/) lists all 560 recorded events, with filters for first actions, new options, first results, controls, every project level and options left unused. The gap column follows the current filter.
 
 | Elapsed | Life | What changes |
 | --- | ---: | --- |
@@ -91,10 +91,10 @@ Only the simulation changes. Both variants replay Explorer with the same 11 seed
 
 ## Roadmap
 
-See the [Bloodlines roadmap](Roadmap.md) for priorities based on this audit.
+See the [Bloodlines roadmap](../../../docs/Roadmap.md) for priorities based on this audit.
 
 ## Reproduce
 
-Run `npm run balance` to rebuild the release and regenerate [the timeline data](balance/data.js). The [route policies](../scripts/balance/run.mjs) drive the [player](../scripts/balance/player.mjs) through regular game commands. No XP, gear, buildings or approvals are injected. The [observer](../scripts/balance/timeline.mjs) samples action boundaries and calendar months. An unlock, record or intermediate repeat completion can be dated up to one second late. Display times round to whole seconds. A detailed replay must agree with the unsampled finish.
+Run `npm run balance` to rebuild the release and regenerate [the timeline data](data.js). The [route policies](../../../scripts/balance/run.mjs) drive the [player](../../../scripts/balance/player.mjs) through regular game commands. No XP, gear, buildings or approvals are injected. The [observer](../../../scripts/balance/timeline.mjs) samples action boundaries and calendar months. An unlock, record or intermediate repeat completion can be dated up to one second late. Display times round to whole seconds. A detailed replay must agree with the unsampled finish.
 
-Guild seeds run from 101 to 111. Median seeds are 108, 103 and 107 in table order. [Founder scenarios](../scripts/balance/founders.mjs) use 101 through 200. One game month takes one second, each combat turn half a second. Deliberate population waits use 12-month checks. Browser navigation, unchosen alternatives and what a player notices need a human playtest. Treat this as a reproducible baseline for the current rules.
+Guild seeds run from 101 to 111. Median seeds are 108, 103 and 107 in table order. [Founder scenarios](../../../scripts/balance/founders.mjs) use 101 through 200. One game month takes one second, each combat turn half a second. Deliberate population waits use 12-month checks. Browser navigation, unchosen alternatives and what a player notices need a human playtest. Treat this as a reproducible baseline for the current rules.
