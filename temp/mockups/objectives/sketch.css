@@ -162,6 +162,10 @@ dialog p {
 .phone button:focus-visible {
   outline-offset: -2px;
 }
+.phone .quiet:enabled:is(:hover, :active) {
+  color: var(--ink);
+  background: #e8e4d9;
+}
 .banner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3.8rem 4.7rem 44px;
@@ -195,7 +199,12 @@ dialog p {
   padding: 0;
   font-weight: 650;
   color: #fff6db;
-  border-color: #82988e;
+  border: none;
+  border-radius: 50%;
+}
+.banner .picker:enabled:is(:hover, :active) {
+  color: white;
+  background: var(--forest);
 }
 .middle {
   flex: auto;
@@ -218,7 +227,7 @@ dialog p {
   font-weight: 600;
   border-bottom: 3px solid transparent;
 }
-.phone-tabs button:is(:hover, [aria-current='true']) {
+.phone .phone-tabs button:is(:hover, [aria-current='true']) {
   background: #e3ecde;
   color: var(--forest-dark);
   border-bottom-color: var(--forest);
@@ -346,21 +355,22 @@ dialog p {
   width: 52px;
   font-weight: 600;
 }
-.phone .loop[aria-pressed='true'] {
-  background: #e3dcf2;
-  border-color: #493f70;
-  color: #493f70;
-}
 .phone .glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   min-width: 44px;
   width: 44px;
+  height: 44px;
   padding: 0;
   position: relative;
+  border-radius: 50%;
+  border: 0;
 }
 .glyph svg {
   width: 21px;
   height: 21px;
-  margin: auto;
   display: block;
   fill: none;
   stroke: currentColor;
@@ -372,14 +382,23 @@ dialog p {
   fill: currentColor;
   stroke-width: 1;
 }
+.phone .start {
+  gap: 5px;
+  font-weight: 650;
+  border-radius: 2rem;
+}
+.phone .stop {
+  color: #914126;
+}
+.phone .playback {
+  background: var(--panel);
+  border: 1px solid #879f91;
+}
 .queue .count {
   position: absolute;
   right: 0;
   top: 0;
   background: #805300;
-}
-.phone .queue {
-  border-color: transparent;
 }
 .sheet {
   padding: 4px 8px 7px;
@@ -388,8 +407,7 @@ dialog p {
   flex: none;
   box-shadow: 0 -1px 5px #26332315;
 }
-.sheet-title,
-.plan-top {
+.sheet-title {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -408,11 +426,24 @@ dialog p {
 .sheet .choices {
   flex: none;
 }
+.choices button:not(.glyph),
+.adding button {
+  border-radius: 1.5rem;
+  font-weight: 600;
+  padding-inline: 0.6rem;
+}
+.choices .drill:enabled {
+  background: #eeeaf6;
+  color: #493f70;
+  border-color: #85759e;
+}
+.choices .hire:enabled {
+  background: #efefd9;
+  color: #39441c;
+  border-color: #899553;
+}
 .sheet .alt {
   max-width: 65px;
-}
-.sheet .close {
-  border-color: transparent;
 }
 .sheet p,
 .sheet .time-breakdown {
@@ -432,26 +463,6 @@ dialog p {
 .sheet .comparison span:first-child {
   margin-right: auto;
 }
-.plan-card {
-  background: #e3ecde;
-  border: 1px solid #9caf9e;
-  border-radius: 6px;
-  padding: 4px 0 7px 6px;
-  font-size: 0.85rem;
-}
-.plan-top {
-  gap: 5px;
-}
-.plan .plan-title {
-  flex: 1;
-  text-align: left;
-  font:
-    1.17rem Georgia,
-    serif;
-  padding: 0;
-  border: none;
-  overflow-wrap: anywhere;
-}
 .plan p {
   font-size: 0.88rem;
 }
@@ -463,56 +474,76 @@ dialog p {
 .expanded .controls {
   flex: 1;
 }
-:is(.plan-card, .expanded) .play {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: auto;
-}
-:is(.plan-card, .expanded) .play svg {
-  margin: 0;
+:is(.plan-card, .expanded) .start svg {
   width: 16px;
 }
-:is(.plan-card, .expanded) .play:after {
-  content: 'Start';
+.plan h3 {
+  margin: 0.7rem 0 0.2rem;
+  font-size: 0.92rem;
 }
-.plan-card .play {
-  padding-inline: 8px;
+.plan-card {
+  padding-block: 4px 7px;
+  background: #f4efe4;
+  border-top: 1px solid var(--line);
+}
+.plan-top,
+.queue-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) repeat(3, 44px);
+  align-items: center;
+  font-size: 0.85rem;
+}
+.plan-top b,
+.queue-row b {
+  text-align: center;
+  font-weight: 600;
+  color: var(--muted);
+}
+.plan :is(.name, .plan-title) {
+  padding-inline: 0;
+  border: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.plan .plan-title {
+  font:
+    1.12rem/1.1 Georgia,
+    serif;
+}
+.plan-title:last-child {
+  grid-column: 2 / -1;
+}
+.plan-top .start {
+  grid-column: span 2;
+  width: 80px;
+  justify-self: center;
 }
 .cost {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 5px;
-  margin: 4px 8px 0 0;
-  font-size: 0.82rem;
+  margin: 3px 8px 0 2rem;
+  font-size: 0.8rem;
 }
 .cost strong {
   white-space: nowrap;
 }
-
-.plan h3 {
-  margin: 0.7rem 0 0.2rem;
-  font-size: 0.92rem;
-}
 .queue-row {
-  display: flex;
-  align-items: center;
   border-top: 1px solid var(--line);
-  font-size: 0.85rem;
 }
-.queue-row .name {
-  flex: 1;
-  text-align: left;
-}
-.queue-row button.quiet,
-.plan .close {
-  border-color: transparent;
+.queue-row .glyph:disabled {
+  color: #b7b2a7;
+  background: transparent;
 }
 .plan .add {
   width: 100%;
-  margin-top: 0.6rem;
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px dashed var(--line);
+  font-weight: 600;
 }
 @container phone (height < 500px) {
   .sheet {
@@ -640,9 +671,6 @@ dialog p {
     grid-row: span 2;
     align-self: start;
   }
-  .plan:has(.plan-card) .add {
-    margin-top: 2px;
-  }
 }
 @container phone (max-width:330px) {
   .summary span {
@@ -656,6 +684,11 @@ dialog p {
 .phone .train-pair .train,
 .phone .train-pair button:first-child {
   border-radius: 0.6rem 0 0 0.6rem;
+}
+.phone .train-pair .playback {
+  border-color: #85759e;
+  color: #493f70;
+  background: #eeeaf6;
 }
 .phone .train-pair .train {
   display: flex;
@@ -671,10 +704,10 @@ dialog p {
 }
 .phone .train-pair .loop {
   border-radius: 0 0.6rem 0.6rem 0;
+  border: 1px solid #85759e;
   border-left: 0;
   background: #eeeaf6;
   color: #493f70;
-  border-color: #85759e;
 }
 .phone .train-pair .loop[aria-pressed='true'],
 .phone .train-pair .train:hover:enabled {

@@ -68,8 +68,8 @@ export function mount(phone, session, menu) {
     if (name === 'Plan') m.adding = false;
   }
   function header() {
-    const picker = control(m.layout + ' ▾', menu);
-    picker.className = 'picker';
+    const picker = control(m.layout + ' ▾', menu, true);
+    picker.classList.add('picker');
     picker.setAttribute('aria-label', 'Switch layout or scene');
     age = el('strong');
     left = el('strong');
@@ -107,7 +107,7 @@ export function mount(phone, session, menu) {
     const label = full
       ? totalLabel + ' · ' + duration(after.months)
       : same
-        ? 'At death · ' + title(before.id)
+        ? 'At death · #' + (before.index + 1) + ' ' + title(before.id)
         : 'At death';
     const line = box('comparison project-preview', el('span', label));
     const delta = Math.abs(gain) < 0.005 ? '±0 mo' : (gain > 0 ? '−' : '+') + duration(Math.abs(gain));
@@ -145,10 +145,8 @@ export function mount(phone, session, menu) {
   }
   function trainingControls() {
     const plan = m.layout === 'C';
-    const count = m.plan.length;
-    const scope = count === 1 ? '1 project' : count === 2 ? 'both projects' : 'all ' + count + ' projects';
-    const label = 'Train for ' + scope;
-    const train = button(plan ? label : 'Train', () => m.train(), 'train quiet');
+    const label = plan ? 'Train for this queue' : 'Train';
+    const train = button(label, () => m.train(), 'train quiet');
     train.disabled = !m.drill;
     if (m.drill) {
       const { attribute, level } = m.drill.choice.target;
@@ -162,12 +160,13 @@ export function mount(phone, session, menu) {
     }
     return paired(train);
   }
-  function startButton() {
-    const start = button('Start ' + title(m.goal), () => m.play(m.work), 'primary', 'play');
+  function startButton(withLabel) {
+    const start = button('Start ' + title(m.goal), () => m.play(m.work), 'start', 'play');
+    if (withLabel) start.append('Start');
     start.disabled = !m.work;
     return start;
   }
-  function controls() {
+  function controls(expanded) {
     const row = box('controls');
     if (m.running) {
       const toggle = button(
@@ -175,14 +174,14 @@ export function mount(phone, session, menu) {
         () => {
           m.paused = !m.paused;
         },
-        'primary',
+        'quiet playback',
         m.paused ? 'play' : 'pause',
       );
       row.append(
         m.guided ? paired(toggle) : toggle,
         button('Stop', () => m.stop(), 'quiet', 'stop'),
       );
-    } else if (m.goal) row.append(trainingControls(), startButton());
+    } else if (m.goal) row.append(trainingControls(), startButton(expanded));
     return row;
   }
   function strip() {
@@ -220,7 +219,7 @@ export function mount(phone, session, menu) {
             : 'Inspect a project';
     }
     const expanded = m.layout === 'B' && m.goal && m.goal === m.inspect && !m.running;
-    const bar = expanded ? box('work-bar expanded', controls()) : box('work-bar', col, controls());
+    const bar = expanded ? box('work-bar expanded', controls(true)) : box('work-bar', col, controls(false));
     if (m.layout !== 'C') {
       const inQueue = m.tab === 'Plan';
       const queue = button(
@@ -328,7 +327,7 @@ export function mount(phone, session, menu) {
     const row = box('plan-top', el('b', '#1'), projectName(m.goal, 'plan-title'));
     if (!m.running)
       row.append(
-        startButton(),
+        startButton(true),
         button('Remove goal', () => m.remove(m.goal), 'quiet', 'close'),
       );
     const info = box('cost', el('span', activityHint(m.goal)));
@@ -340,7 +339,7 @@ export function mount(phone, session, menu) {
     if (!m.goal) {
       main.append(
         el('h2', 'No goal yet'),
-        button('Choose a project', () => tab('Village'), 'primary'),
+        button('Choose a project', () => tab('Village'), 'quiet add'),
       );
       return main;
     }
@@ -420,7 +419,7 @@ export function mount(phone, session, menu) {
       const start = button(
         data.worker ? 'Hire' : '+1 level',
         () => m.play(data.worker ? { id, mode: m.mode(id) } : m.drillChoice(id)),
-        'primary',
+        data.worker ? 'quiet hire' : 'quiet drill',
       );
       start.disabled = m.running;
       bar.append(start);
@@ -441,7 +440,7 @@ export function mount(phone, session, menu) {
       if (m.prior?.length) {
         bar.append(button('Undo selection', () => m.undo(false), 'quiet', 'back'));
         if (!m.prior.includes(id)) bar.append(button('Queue instead', () => m.undo(true), 'quiet alt'));
-      } else if (m.layout === 'C') bar.append(button('View plan', () => tab('Plan'), 'primary'));
+      } else if (m.layout === 'C') bar.append(button('View plan', () => tab('Plan')));
       else if (!m.running)
         bar.append(
           button(
@@ -463,7 +462,7 @@ export function mount(phone, session, menu) {
             m.enqueue(id);
             tab('Plan');
           },
-          'primary',
+          'quiet',
         ),
       );
     } else if (m.layout === 'C') {
@@ -474,12 +473,11 @@ export function mount(phone, session, menu) {
             m.enqueue(id);
             tab('Plan');
           },
-          'primary',
+          'quiet',
         ),
       );
     } else {
-      if (!m.running)
-        bar.append(button(m.goal ? 'Set goal' : 'Choose', () => m.setPlan([id, ...m.next]), 'primary'));
+      if (!m.running) bar.append(button(m.goal ? 'Set goal' : 'Choose', () => m.setPlan([id, ...m.next])));
       if (m.goal) bar.append(button('+ Queue', () => m.enqueue(id), 'quiet'));
     }
     return bar;
