@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#19392f" />
+    <title>Project controls · Bloodlines sketches</title>
+    <link rel="stylesheet" href="../../style.css" />
+    <link rel="stylesheet" href="../../village.css" />
+    <link rel="stylesheet" href="sketch.css" />
+    <script type="module" src="gallery.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="intro">
+        <div>
+          <small>BLOODLINES &nbsp; / &nbsp; UI SKETCHES</small>
+          <h1>One goal, three layouts</h1>
+        </div>
+        <label
+          >Screen
+          <select id="size">
+            <option value="320,480">320 × 480</option>
+            <option value="320,568" selected>320 × 568</option>
+            <option value="360,640">360 × 640</option>
+            <option value="390,720">390 × 720</option>
+          </select></label
+        >
+        <nav id="scenes" aria-label="Reset previews to a scene"></nav>
+      </header>
+      <div id="gallery"></div>
+      <footer class="note">
+        Try each phone independently. Choose Workshop I, train once, then start work. Add another project and
+        change the order. The next goal waits for Start. Nothing saves.
+      </footer>
+    </main>
+    <dialog aria-labelledby="menu-title">
+      <div class="menu-head">
+        <h2 id="menu-title">Project controls</h2>
+        <button class="quiet" id="close" aria-label="Close preview menu">×</button>
+      </div>
+      <div id="layouts"></div>
+      <h3>Reset scene</h3>
+      <div id="presets"></div>
+      <p>Demo only · 6 mo/s · No saves</p>
+    </dialog>
+  </body>
+</html>
