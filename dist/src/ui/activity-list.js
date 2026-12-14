@@ -4,7 +4,6 @@ import { capacity, context } from '../game/state.js';
 import { canEquip } from '../game/commands.js';
 import { encounterStatus } from '../game/combat.js';
 import { viewActions } from '../game/planning.js';
-import { pinnedTrainingPlan } from '../game/training-plan.js';
 import { materials } from '../game/model.js';
 import { actionLabel, actionIcon, activityTitle, addButtonIcon, control, duration, element, fmt, materialNames, text, } from './presentation.js';
 export function supportButton(state, id, change) {
@@ -23,9 +22,7 @@ export function supportButton(state, id, change) {
     return button;
 }
 export function renderActivities(screen, state, tab, actions) {
-    const recommendation = tab === 'actions' && !actions.autoTraining
-        ? pinnedTrainingPlan(village, state)
-        : undefined;
+    const { recommendation } = actions;
     function actionList(title, group) {
         const rows = viewActions(village, state, group);
         if (!rows.length)
@@ -112,22 +109,6 @@ export function renderActivities(screen, state, tab, actions) {
         text(screen, 'Resources · ' + access.join(' · '));
     }
     else {
-        if (state.pinned) {
-            const goal = actionLabel(village, state, state.pinned);
-            const run = control('▶', actions.train);
-            run.title = 'Train for ' + goal;
-            run.setAttribute('aria-label', run.title);
-            run.disabled = !recommendation || actions.autoTraining;
-            const loop = control('↻', actions.toggleTrainingLoop, true);
-            loop.title = 'Loop training';
-            loop.setAttribute('aria-label', loop.title);
-            loop.setAttribute('aria-pressed', String(actions.trainingLoop));
-            const controls = element('div', '', 'training-recommendation');
-            const status = actions.autoTraining ? 'Training for ' + goal
-                : recommendation ? 'Train for ' + goal : 'No faster finish through training';
-            controls.append(element('span', status), run, loop);
-            screen.append(controls);
-        }
         actionList('Train', 'training');
         actionList('Work and rest', 'work');
         actionList('Get gear', 'craft');

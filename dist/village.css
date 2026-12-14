@@ -68,8 +68,12 @@
 .activity-marker { right: 5px; }
 .village .village-actions .recommended-training { outline: 2px solid #493f70; outline-offset: -2px; }
 .training-marker { color: #493f70; font-weight: bold; }
-.training-recommendation { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; gap: .3rem; font-size: .875rem; }
-.training-recommendation .quiet[aria-pressed="true"] { background: #e7e0f1; color: #332951; border-color: #493f70; }
+#pinned-work:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 52px 44px 52px; gap: .25rem; align-items: center; flex: none; padding: .2rem .35rem; background: var(--paper); border: 1px solid var(--line); }
+#pinned-work button { padding: .15rem; font-size: .8rem; }
+#pinned-work .quiet[aria-pressed="true"] { background: #e7e0f1; color: #332951; border-color: #493f70; }
+.pinned-label { min-width: 0; font-size: .8rem; line-height: 1.25; }
+.pinned-label > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pinned-estimate { color: var(--muted); font-size: .75rem; }
 #action-panel select { max-width: 100%; font: inherit; padding: .2rem; }
 .village .scene p { margin-block: .25rem .4rem; }
 .village #action-details { font-size: .875rem; line-height: 1.35; }
@@ -85,6 +89,14 @@
 }
 /* Keep the HUD and tabs. Only show the list if two activity rows fit. */
 .village:has(#action-panel:not([hidden])) .village-main:has(#info-tabs:not([hidden])) { min-height: 8.25rem; }
+.village:has(#action-panel:not([hidden])) .village-main:has(#pinned-work:not([hidden])) { min-height: 9.25rem; }
+.village:has(#action-panel:not([hidden])) .village-main:has(#pinned-work:not([hidden])):has(#info-tabs:not([hidden])) { min-height: 11.5rem; }
+@container (height < 18.25rem) {
+  #pinned-work:not([hidden]) ~ #info-tabs:not([hidden]) + #screen { display: none; }
+}
+@container (height < 16rem) {
+  #pinned-work:not([hidden]) ~ #screen { display: none; }
+}
 @container (height < 15rem) {
   #info-tabs:not([hidden]) + #screen { display: none; }
 }

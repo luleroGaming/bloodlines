@@ -4,6 +4,16 @@ import type { Choice, Definition, State } from './model.js';
 import { advance } from './simulation.js';
 import { attributeLevel, eps, nextLevel, remainingLife } from './state.js';
 import { actionOptions } from './targets.js';
+import { quote } from './production.js';
+
+export function pinnedWork(def: Definition, state: State) {
+  const id = state.pinned;
+  if (!id || state.life.ended || state.life.combat || state.life.recovery || state.city.finished) return;
+  for (const mode of availableModes(def, state, id)) {
+    const plan = quote(def, state, id, mode);
+    if (!plan.reason) return { id, mode, months: plan.months };
+  }
+}
 
 function forecast(def: Definition, state: State, choice: Choice, limit: number) {
   const copy: State = JSON.parse(JSON.stringify(state));
@@ -30,10 +40,9 @@ function drills(def: Definition, state: State, limit: number) {
 }
 
 export function pinnedTrainingPlan(def: Definition, state: State) {
-  const id = state.pinned;
-  if (!id || state.life.ended || state.life.combat || state.life.recovery || state.city.finished) return;
-  const mode = availableModes(def, state, id)[0];
-  if (!mode) return;
+  const work = pinnedWork(def, state);
+  if (!work) return;
+  const { id, mode } = work;
   const goal = { id, mode };
   const limit = remainingLife(def, state);
   if (limit <= eps) return;

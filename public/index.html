@@ -45,6 +45,15 @@
         <button type="button" class="quiet" id="stop" aria-label="Stop" title="Stop">■</button>
       </div>
     </section>
+    <section id="pinned-work" aria-label="Pinned project" hidden>
+      <div class="pinned-label">
+        <strong id="pinned-title"></strong>
+        <span id="pinned-estimate"></span>
+      </div>
+      <button type="button" class="quiet" id="pinned-train">Train</button>
+      <button type="button" class="quiet" id="pinned-loop" aria-label="Loop training" title="Loop training">↻</button>
+      <button type="button" id="pinned-start">Start</button>
+    </section>
     <nav id="tabs" class="tab-row" aria-label="Tabs">
       <button type="button" data-tab="village">Village</button>
       <button type="button" data-tab="actions">Actions</button>

@@ -6,7 +6,7 @@ The [progression audit](Progression.md) records the current pacing evidence. Use
 
 1. **Play one fresh life at 1× on a phone.** Note the first permanent gain you pursue, which drills feel worth choosing, and when you first want to skip time. Compare the pinned finish estimate with the actual outcome, including skill gains during work. Use the findings to decide how much training automation is useful.
 2. **Make settings easier to use.** Close the menu on outside tap or Escape and keep the cog as the entry point when settings grow into a page. Add a reversible dev-only **Unlock all QoL** toggle that bypasses mastery requirements while preserving earned mastery and ordinary prerequisites.
-3. **Recommend the next drill for one pinned goal.** Highlight the available +1 drill that most reduces the estimated completion age in Actions. Keep Play and Loop in a fixed row above the training options. Run one drill with Loop off, or recalculate after each level with Loop on. The player chooses when to start the pinned work.
+3. **Train for and start one pinned goal from the progress area.** Give the pinned goal a row below the activity progress bar with an estimate and Train, Loop, and Start controls. Highlight the recommended +1 drill in Actions. Run one drill with Loop off, or recalculate after each level with Loop on. The player chooses when to start the pinned work.
 
 4. **Auto-equip gear and make slot choices easier.** When a newly acquired item’s slot is empty, equip it automatically. If the slot is occupied, keep the current item until the player chooses a replacement. Try the same selection pattern as default activities, with the equipment slot taking the place of the resource. Show which item is active and make switching or clearing the slot easy.
 

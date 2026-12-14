@@ -102,7 +102,7 @@ test('Settings dismiss and the dev toggle unlocks target controls', async (t) =>
   assert(await page.getByRole('button', { name: 'Target', exact: true }).isHidden());
 });
 
-test('Pinned preparation stops at the end of training and leaves construction to the player', async (t) => {
+test('Pin, train and start the project from the same tab', async (t) => {
   const state = newWorld(village);
   state.life.modifier = 1;
   const { page, tap } = await phone(t, 320, 568, state);
@@ -111,9 +111,6 @@ test('Pinned preparation stops at the end of training and leaves construction to
   await tap('Home I');
   await tap('Pin');
   assert(await page.getByRole('button', { name: 'Plan training', exact: true }).isHidden());
-  await tap('Actions');
-  await page.locator('.recommended-training').waitFor();
-  assert.equal(await page.locator('.recommended-training').count(), 1);
   const loop = page.getByRole('button', { name: 'Loop training', exact: true });
   const play = page.getByRole('button', { name: 'Train for Home I', exact: true });
   const controlPosition = await play.boundingBox();
@@ -122,17 +119,16 @@ test('Pinned preparation stops at the end of training and leaves construction to
   assert.equal(await loop.getAttribute('aria-pressed'), 'false');
   await tap('Train for Home I');
   await page.locator('#pause').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('.recommended-training').count(), 1);
   assert.deepEqual(await play.boundingBox(), controlPosition);
   await loop.tap();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await tap('Train for Home I');
   await page.getByText('Training complete. Start the pinned activity when ready.').waitFor();
-  assert(await page.locator('.recommended-training').isHidden());
-  await tap('Village');
-  await tap('Home I');
-  assert(await page.getByRole('button', { name: 'Start', exact: true }).isVisible());
-  assert(await page.getByRole('button', { name: 'Unpin', exact: true }).isVisible());
+  assert(await play.isDisabled());
+  await tap('Start Home I');
+  await page.locator('#active-title').getByText('Home I', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Village', exact: true }).getAttribute('aria-current'), 'true');
+  assert(await page.getByRole('button', { name: 'Start Home I', exact: true }).isDisabled());
 });
 
 test('Target controls fit beside the project and advance to its next level', async (t) => {

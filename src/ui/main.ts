@@ -5,10 +5,10 @@ import { attack, encounter, retreat } from '../game/combat.js';
 import { attributeLevel, beginLife, newWorld, recordNotice, stopActivity } from '../game/state.js';
 import { equip, setDefault, start } from '../game/commands.js';
 import { validGoal } from '../game/targets.js';
-import { pinnedTrainingPlan } from '../game/training-plan.js';
+import { pinnedTrainingPlan, pinnedWork } from '../game/training-plan.js';
 import { renderActivities, supportButton } from './activity-list.js';
 import type { Choice } from '../game/model.js';
-import { control } from './presentation.js';
+import { actionLabel, control, duration } from './presentation.js';
 import { openAction } from './panel.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createStepRuntime } from '../runtime.js';
@@ -22,6 +22,10 @@ type Tab = (typeof tabNames)[number];
 const infoViews = ['Hero', 'Logs', 'Glossary'] as const;
 let infoView: (typeof infoViews)[number] = 'Hero';
 const panel = $('action-panel');
+const pinnedRow = $('pinned-work');
+const pinnedTrain = $('pinned-train') as HTMLButtonElement;
+const pinnedLoop = $('pinned-loop') as HTMLButtonElement;
+const pinnedStart = $('pinned-start') as HTMLButtonElement;
 let refreshPanel: (() => void) | undefined;
 function closePanel() {
   panel.hidden = true;
@@ -95,6 +99,8 @@ function renderScreen() {
   if (state.life.combat || state.life.ended || state.city.finished) closePanel();
   const screen = $('screen');
   screen.replaceChildren();
+  const autoTraining = !!state.active && !!trainingGoal && trainingGoal === state.pinned;
+  const recommendation = renderPinnedRow(autoTraining);
   $('tabs').hidden = state.life.ended || !!state.life.combat || state.city.finished;
   $('info-tabs').hidden = $('tabs').hidden || tab !== 'info';
   for (const node of $('info-tabs').children)
@@ -125,14 +131,8 @@ function renderScreen() {
   }
   renderActivities(screen, state, tab, {
     defaultButton,
-    train: beginTraining,
-    autoTraining: !!trainingGoal && trainingGoal === state.pinned,
-    trainingLoop,
-    toggleTrainingLoop() {
-      trainingLoop = !trainingLoop;
-      if (!trainingLoop) trainingGoal = undefined;
-      renderScreen();
-    },
+    recommendation,
+    autoTraining,
     inspect(id, mode) {
       refreshPanel = openAction(state, id, mode, { redraw, closePanel, defaultButton, begin: beginActivity });
       panel.hidden = false;
@@ -152,6 +152,32 @@ function renderScreen() {
       if (equip(village, state, id)) redraw();
     },
   });
+}
+
+function renderPinnedRow(autoTraining: boolean) {
+  const id = state.pinned;
+  pinnedRow.hidden = !id || state.life.ended || state.city.finished || !!state.life.combat;
+  if (!id || pinnedRow.hidden) return;
+  const work = pinnedWork(village, state);
+  const running = state.active?.id === id;
+  const recommendation = !running && !autoTraining && work ? pinnedTrainingPlan(village, state) : undefined;
+  const title = actionLabel(village, state, id);
+  $('pinned-title').textContent = title;
+  const drill = recommendation && village.activities[recommendation.choice.id].title;
+  const estimate = $('pinned-estimate');
+  estimate.textContent = autoTraining ? 'Training · ' + village.activities[state.active!.id].title
+    : running ? 'In progress'
+    : drill ? 'After +1 ≈ ' + duration(recommendation.total)
+    : work?.months != null ? 'Work ≈ ' + duration(work.months)
+    : state.life.recovery ? 'Recovering' : 'Unavailable';
+  estimate.title = drill ? drill + ' · ' + estimate.textContent : estimate.textContent;
+  pinnedTrain.disabled = !recommendation;
+  pinnedTrain.title = drill ? 'Train for ' + title + ' · ' + drill : 'Train for ' + title;
+  pinnedTrain.setAttribute('aria-label', 'Train for ' + title);
+  pinnedLoop.setAttribute('aria-pressed', String(trainingLoop));
+  pinnedStart.disabled = !work || running;
+  pinnedStart.setAttribute('aria-label', 'Start ' + title);
+  return recommendation;
 }
 
 // Account for elapsed work before a command changes rates or replaces the activity.
@@ -193,9 +219,30 @@ function beginTraining() {
   if (started) {
     trainingGoal = trainingLoop ? state.pinned : undefined;
     routine.resume(now);
+    closePanel();
   } else recordNotice(state, 'No available drill improves the estimated finish.');
   redraw();
 }
+
+pinnedTrain.addEventListener('click', beginTraining);
+pinnedLoop.addEventListener('click', () => {
+  trainingLoop = !trainingLoop;
+  if (!trainingLoop) trainingGoal = undefined;
+  renderScreen();
+});
+pinnedStart.addEventListener('click', () => {
+  const now = performance.now();
+  const started = withRoutinePaused(now, () => {
+    const work = pinnedWork(village, state);
+    return !!work && state.active?.id !== work.id && start(village, state, work.id, work.mode);
+  });
+  if (started) {
+    trainingGoal = undefined;
+    routine.resume(now);
+    closePanel();
+  }
+  redraw();
+});
 
 for (const view of infoViews) {
   $('info-tabs').append(

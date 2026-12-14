@@ -3,6 +3,17 @@ import { availableModes } from './eligibility.js';
 import { advance } from './simulation.js';
 import { attributeLevel, eps, nextLevel, remainingLife } from './state.js';
 import { actionOptions } from './targets.js';
+import { quote } from './production.js';
+export function pinnedWork(def, state) {
+    const id = state.pinned;
+    if (!id || state.life.ended || state.life.combat || state.life.recovery || state.city.finished)
+        return;
+    for (const mode of availableModes(def, state, id)) {
+        const plan = quote(def, state, id, mode);
+        if (!plan.reason)
+            return { id, mode, months: plan.months };
+    }
+}
 function forecast(def, state, choice, limit) {
     const copy = JSON.parse(JSON.stringify(state));
     if (limit <= eps || !start(def, copy, choice.id, choice.mode, choice))
@@ -27,12 +38,10 @@ function drills(def, state, limit) {
     });
 }
 export function pinnedTrainingPlan(def, state) {
-    const id = state.pinned;
-    if (!id || state.life.ended || state.life.combat || state.life.recovery || state.city.finished)
+    const work = pinnedWork(def, state);
+    if (!work)
         return;
-    const mode = availableModes(def, state, id)[0];
-    if (!mode)
-        return;
+    const { id, mode } = work;
     const goal = { id, mode };
     const limit = remainingLife(def, state);
     if (limit <= eps)
