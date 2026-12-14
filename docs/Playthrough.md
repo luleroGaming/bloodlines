@@ -18,11 +18,9 @@ Keep a short note only when a choice changes your plan or you catch yourself wai
 
 For long stretches, use Settings → 100×. Mark where you switched it on. The speed control accelerates game months. Combat has a separate clock.
 
-## Decide what to prototype
+## After the playtest
 
-- **Recruitment and population** if one worker feels interchangeable with another, or new households only matter at thresholds. Try one existing building with one staffed role. Compare leaving a worker on the construction crew with assigning them there. Make the benefit and the lost labor visible. Use a fixed roster first so you can judge the tradeoff. Later, try a random shortlist with a reliable fallback.
-- **Combat** if encounter outcomes are hard to anticipate or a defeat gives you no new plan. Check whether showing the stakes fixes the problem before introducing another system.
-- **An idle activity** if you still enjoy the choices but want something optional during long runs. If you speed through a repeated decision because it has an obvious answer, simplify that decision first.
+Compare your notes with the [roadmap](Roadmap.md). Flag any hire that felt interchangeable, any defeat that left you unsure what to try next, and any wait where you wanted an optional activity or found yourself repeating an obvious choice.
 
 <details>
 <summary>After your run · compare against the current simulation</summary>

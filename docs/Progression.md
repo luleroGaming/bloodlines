@@ -89,12 +89,9 @@ Only the simulation changes. Both variants replay Explorer with the same 11 seed
 | Take Hill guard after Hillside | 05:29:30 | 00:04:02 | 00:10:13 | 10/11 |
 | Halve village farm and housing effort at levels II–XII | 04:24:19 | 01:16:10 | 01:16:15 | 11/11 |
 
-## What I would change next
+## Roadmap
 
-1. **Give the first new household a job.** At 11 people, test staffing one existing building. Let the player compare a worker on the construction crew with the same worker assigned to improve a support job. Show the effect on the pinned finish time. A useful decision should happen before the Trainer at 16. Test a fixed roster before introducing random pulls.
-2. **Cut repeated decisions alongside elapsed time.** The cheaper curve saves considerable time but leaves all 110 capacity completions intact. Compare it with fewer, larger paired upgrades after level I. Preserve the first build and keep enough steps for new households to matter. Track the next time a player changes plans voluntarily.
-3. **Spread the rewards.** Market and Forge each dump eight methods into a long Actions list. Try moving one useful alternative earlier with a visible use case. Revisit the Valley and last 20 minutes after fixing the village. Avoid filling a repetitive wait with another mandatory activity.
-4. **Play one human route before expanding combat.** Check whether the player understands why Hill guard matters and whether defeat creates a fresh plan. Log the first use of 100×. If the main decisions still feel good and players want something optional to do, revisit the idle idea.
+See the [Bloodlines roadmap](Roadmap.md) for priorities based on this audit.
 
 ## Reproduce
 

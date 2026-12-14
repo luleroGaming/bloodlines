@@ -27,6 +27,7 @@ Run `npm run balance` to build the release, replay the fixed seeds and refresh `
 
 ## Project notes
 
+- [Roadmap](docs/Roadmap.md)
 - [First run to the guild and what to review afterward](docs/Playthrough.md)
 - [First-life playtest and acceptance checks](docs/Bloodlines-First-Life-Playtest.md)
 - [Code structure and verification](docs/Bloodlines-Architecture.md)

@@ -2,11 +2,7 @@
 
 *Design proposal for a founder arc spanning several sittings. The illustrated settlement, named characters, ferry, stockpiles and charter below are ideas for future play. For the current game, see the [first-life playtest notes](../Bloodlines-First-Life-Playtest.md).*
 
-## Open design questions
-
-The current population system opens access to residents and projects at thresholds. Between thresholds, how could another household change the player's next decision? One experiment would show how many people can work locally and let a player assign available labor to a single town service. Compare the same project before and after a few households arrive. Check that the benefit is visible well before guild eligibility and that paid recruits still earn their cost.
-
-An optional idle tab could use those same residents to run a town service while the hero works. First test whether the population effect is useful without a new tab. If a separate activity is worth adding, compare an unattended life with one spent actively managing the service. Decide how much extra attention should be rewarded before tuning either route.
+See the [roadmap](../Roadmap.md) for population and town-service experiments and where they fit in the schedule.
 
 You begin in a small riverside settlement with a few cottages, a saw shed, and a path down to the water. Your goal is to raise a town that can support a guild. It will take several lives.
 
