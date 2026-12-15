@@ -132,8 +132,13 @@ export function readVillageSave(text, def, devUnlockQol = false) {
         const snapshot = { version, city, life, support, active, notice };
         if (devUnlockQol)
             snapshot.devUnlockQol = true;
-        if (typeof pinned === 'string' && isPinnable(def.activities[pinned]))
+        if (typeof pinned === 'string' && isPinnable(def.activities[pinned])) {
             snapshot.pinned = pinned;
+            const { pinnedRepeat } = state;
+            const mode = Object.keys(def.activities[pinned].modes)[0];
+            if (pinnedRepeat !== undefined && validGoal(def, state, { id: pinned, mode, repeat: pinnedRepeat }))
+                snapshot.pinnedRepeat = pinnedRepeat;
+        }
         return snapshot;
     }
     catch {

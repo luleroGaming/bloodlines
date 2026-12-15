@@ -58,9 +58,7 @@ export function renderStatus(state: State, speed: number, paused: boolean, saveF
       ? 'Healing'
       : active
         ? actionLabel(village, state, active.id)
-        : state.city.time === 0
-          ? 'Actions · Train to build faster.'
-          : 'Idle';
+        : 'Idle';
   $('active-title').textContent = title;
   $('active-detail').textContent =
     plan?.reason ||

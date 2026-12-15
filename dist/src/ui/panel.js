@@ -1,8 +1,7 @@
 import { activityChoice, actionOptions, monthsToTarget } from '../game/targets.js';
 import { village } from '../../content/village.js';
-import { availableModes, visibleActivity } from '../game/eligibility.js';
+import { availableModes, usesProjectRow, visibleActivity } from '../game/eligibility.js';
 import { nextLevel } from '../game/state.js';
-import { togglePin } from '../game/commands.js';
 import { activityDetails } from '../game/planning.js';
 import { renderDetails } from './activity-details.js';
 import { renderProjectPreview } from './project-preview.js';
@@ -13,8 +12,11 @@ export function openAction(state, id, initial, actions) {
     const nextTitle = (key) => actionLabel(village, state, key);
     const $ = (key) => document.getElementById(key);
     const body = $('action-details'), data = village.activities[id];
+    const project = usesProjectRow(data);
+    let workBreakdown;
     let mode = initial, editing = false, selected = state.active?.id;
     function draw() {
+        const breakdownOpen = workBreakdown?.open ?? false;
         $('action-title').textContent = nextTitle(id);
         body.replaceChildren();
         const buttons = $('action-buttons');
@@ -43,24 +45,17 @@ export function openAction(state, id, initial, actions) {
             : activityHint(id);
         if (benefit)
             body.append(element('p', benefit, 'activity-hint'));
-        const pin = $('pin'), pinned = state.pinned === id;
-        pin.hidden = !plan.canPin;
-        if (!pin.hidden) {
-            pin.title = pinned ? 'Unpin' : 'Pin';
-            pin.setAttribute('aria-label', pin.title);
-            pin.setAttribute('aria-pressed', String(pinned));
-            pin.onclick = () => {
-                togglePin(village, state, id, mode);
-                editing = false;
-                redraw();
-            };
-        }
+        const pinned = state.pinned === id;
         if (plan.reason) {
             text(body, plan.reason);
+            if (pinned)
+                buttons.append(control('Clear', actions.clear, true));
             return;
         }
         const options = actionOptions(village, state, id, mode);
-        const breakdown = renderDetails(body, state, id, mode, choices, plan);
+        workBreakdown = renderDetails(body, state, id, mode, choices, plan);
+        if (workBreakdown)
+            workBreakdown.open = breakdownOpen;
         const fields = document.createDocumentFragment();
         const { targets: trained, training } = options;
         let attr = trained[0];
@@ -94,13 +89,13 @@ export function openAction(state, id, initial, actions) {
         else if (options.repeat) {
             target.min = String(options.repeat.min);
             target.max = String(options.repeat.max);
-            target.value = target.min;
+            target.value = String(pinned ? state.pinnedRepeat ?? options.repeat.min : options.repeat.min);
             target.setAttribute('aria-label', 'Last level');
             fields.append(target);
         }
         if (training && plan.xp) {
             const xp = plan.xp;
-            const estimate = element('li', '', 'training-estimate');
+            const estimate = element('p', '', 'training-estimate');
             const updateEstimate = () => {
                 const goal = choice(editing).target;
                 const months = goal && monthsToTarget(state, goal, xp);
@@ -109,7 +104,7 @@ export function openAction(state, id, initial, actions) {
             };
             target.addEventListener('input', updateEstimate);
             updateEstimate();
-            breakdown.prepend(estimate);
+            body.insertBefore(estimate, workBreakdown ?? null);
         }
         if (data.worker || training) {
             renderProjectPreview(body, state, id, target, () => choice(editing), selected, (value) => {
@@ -122,8 +117,11 @@ export function openAction(state, id, initial, actions) {
         function begin() {
             if (editing && !target.reportValidity())
                 return;
-            if (actions.begin(choice(editing)))
+            if (actions.begin(choice(editing))) {
                 editing = false;
+                if (data.progress === 'site')
+                    closePanel();
+            }
             redraw();
         }
         function actionButton(label, path, click, quiet = false) {
@@ -135,7 +133,19 @@ export function openAction(state, id, initial, actions) {
             return button;
         }
         const hasTarget = fields.contains(target);
-        if (training && !editing)
+        if (project) {
+            if (editing || !pinned) {
+                buttons.append(control(editing ? 'Select target' : 'Select', () => {
+                    if (!editing || target.reportValidity())
+                        actions.select(choice(editing));
+                }));
+            }
+            else
+                buttons.append(control('Clear', actions.clear, true));
+        }
+        else if (data.progress === 'site')
+            buttons.append(control('Scout', begin));
+        else if (training && !editing)
             buttons.append(control('+1 level', begin));
         else
             actionButton(editing ? 'Start to target' : data.worker ? 'Recruit' : 'Start', 'M6 4v16l13-8Z', begin);

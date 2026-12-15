@@ -106,7 +106,7 @@ export function addButtonIcon(button, icon, status) {
     button.replaceChildren(symbol, label);
     button.classList.add('icon-action');
     if (status) {
-        const marker = element('span', status === 'Pinned' ? '📌' : '🔒', 'activity-marker');
+        const marker = element('span', status === 'Selected' ? '✓' : '🔒', 'activity-marker');
         marker.setAttribute('aria-hidden', 'true');
         button.setAttribute('aria-description', status);
         button.append(marker);

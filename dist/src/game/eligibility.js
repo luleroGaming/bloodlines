@@ -61,6 +61,9 @@ export function isProject(activity) {
 export function isPinnable(activity) {
     return isProject(activity) || activity?.progress === 'item';
 }
+export function usesProjectRow(activity) {
+    return activity.progress === 'city' || activity.progress === 'item' || !!activity.projectFlow;
+}
 function revealed(a, c) {
     return (a.visibleFrom ?? (a.tier ?? 0) - 1) <= c.tier && (!a.reveal || a.reveal(c));
 }

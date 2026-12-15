@@ -4,13 +4,22 @@ import { recordNotice } from './state.js';
 import { availableModes } from './eligibility.js';
 import { canPin } from './planning.js';
 import { quote } from './production.js';
+export function clearProject(state) {
+    delete state.pinned;
+    delete state.pinnedRepeat;
+}
+export function selectProject(def, state, choice) {
+    if (!canPin(def, state, choice.id, choice.mode) || !validGoal(def, state, choice))
+        return false;
+    state.pinned = choice.id;
+    state.pinnedRepeat = choice.repeat;
+    return true;
+}
 export function togglePin(def, state, id, mode) {
-    if (!canPin(def, state, id, mode))
-        return;
     if (state.pinned === id)
-        delete state.pinned;
+        clearProject(state);
     else
-        state.pinned = id;
+        selectProject(def, state, { id, mode });
 }
 export function setDefault(def, state, id) {
     const output = def.activities[id]?.output;

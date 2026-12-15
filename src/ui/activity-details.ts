@@ -26,6 +26,8 @@ export function renderDetails(
   const data = village.activities[id];
   const progress = plan.progress;
   const summary = element('p', '', 'action-summary');
+  const details = element('details', '', 'work-breakdown');
+  details.append(element('summary', 'Work breakdown'));
   const boosts = productionAttributes(village, state, id, mode);
   if (boosts.length) {
     const boost = element('span', '', 'attribute-value activity-uses');
@@ -33,10 +35,10 @@ export function renderDetails(
     icon.setAttribute('aria-hidden', 'true');
     boost.append(icon, element('strong', 'Uses'));
     for (const attr of boosts) boost.append(attributeBadge(attr));
-    summary.append(boost);
+    details.append(boost);
   }
   if (plan.months != null) {
-    summary.append(element('strong', '≈ ' + duration(plan.months)));
+    summary.append(element('strong', '≈ ' + duration(plan.months) + ' at current rates'));
     const left = remainingLife(village, state);
     if (plan.months > left)
       summary.append(element('span', '⚠ ' + duration(plan.months - left) + ' short', 'warning'));
@@ -66,7 +68,7 @@ export function renderDetails(
     slice.replaceChildren(visual, spoken);
     breakdown.append(slice);
   }
-  if (breakdown.children.length) body.append(breakdown);
+  if (breakdown.children.length) details.append(breakdown);
   const gains = attributes.filter((attr) => plan.xp?.[attr]);
   const metrics = element('p', '', 'action-summary xp-rates');
   if (gains.length) {
@@ -77,6 +79,8 @@ export function renderDetails(
       metrics.append(gain);
     }
   }
-  if (metrics.childElementCount) body.append(metrics);
-  return breakdown;
+  if (metrics.childElementCount) details.append(metrics);
+  if (details.childElementCount === 1) return;
+  body.append(details);
+  return details;
 }

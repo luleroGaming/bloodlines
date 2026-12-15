@@ -68,12 +68,13 @@
 .activity-marker { right: 5px; }
 .village .village-actions .recommended-training { outline: 2px solid #493f70; outline-offset: -2px; }
 .training-marker { color: #493f70; font-weight: bold; }
-#pinned-work:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 52px 44px 52px; gap: .25rem; align-items: center; flex: none; padding: .2rem .35rem; background: var(--paper); border: 1px solid var(--line); }
+#pinned-work:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 52px 44px 52px; gap: .25rem; align-items: center; flex: none; padding: .2rem .35rem; background: #f2e7d4; border: 1px solid #bc9c6f; border-left: .2rem solid #946637; }
 #pinned-work button { padding: .15rem; font-size: .8rem; }
 #pinned-work .quiet[aria-pressed="true"] { background: #e7e0f1; color: #332951; border-color: #493f70; }
-.pinned-label { min-width: 0; font-size: .8rem; line-height: 1.25; }
+.pinned-label { min-width: 0; font-size: .8rem; line-height: 1.25; text-align: start; border-color: transparent; }
 .pinned-label > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pinned-estimate { color: var(--muted); font-size: .75rem; }
+#pinned-estimate { font-size: .75rem; opacity: .85; }
+.village-actions [aria-description="Selected"] .activity-marker { color: #355231; font-size: .85rem; font-weight: bold; }
 #action-panel select { max-width: 100%; font: inherit; padding: .2rem; }
 .village .scene p { margin-block: .25rem .4rem; }
 .village #action-details { font-size: .875rem; line-height: 1.35; }
@@ -132,9 +133,8 @@
 #action-panel button { min-width: 44px; padding: .25rem; line-height: 1.15; }
 #action-panel svg { display: block; margin: auto; width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .action-head button { border-color: transparent; }
-#pin[aria-pressed=true] { background: transparent; color: #805300; }
-#pin[aria-pressed=true] svg { fill: #efb83e; }
-#pin:hover { background: transparent; color: #6a4600; }
+.work-breakdown > summary { display: list-item; align-content: center; min-height: 44px; cursor: pointer; color: var(--muted); font-size: .8rem; width: fit-content; }
+.work-breakdown .activity-uses { margin: .15rem 0; }
 #action-buttons button { flex: none; white-space: nowrap; }
 #action-buttons button:first-child { font-size: .875rem; }
 #action-buttons button:first-child svg { fill: currentColor; }

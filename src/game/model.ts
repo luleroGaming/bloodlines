@@ -42,6 +42,7 @@ export type Activity = {
   effort?: (level: number) => number;
   max?: (tier: number) => number;
   progress?: 'city' | 'site' | 'item' | 'recruitment';
+  projectFlow?: boolean;
   output?: Material;
   grantsItem?: string;
   worker?: string;
@@ -122,6 +123,7 @@ export type State = {
     finished: boolean;
   };
   pinned?: string;
+  pinnedRepeat?: number;
   devUnlockQol?: boolean;
   life: Life;
   support: Partial<Record<Material, string>>;

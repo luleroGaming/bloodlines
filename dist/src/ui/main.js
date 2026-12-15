@@ -3,7 +3,7 @@ import { attackMs, monthMs, village } from '../../content/village.js';
 import { advance } from '../game/simulation.js';
 import { attack, encounter, retreat } from '../game/combat.js';
 import { attributeLevel, beginLife, newWorld, recordNotice, stopActivity } from '../game/state.js';
-import { equip, setDefault, start } from '../game/commands.js';
+import { clearProject, equip, selectProject, setDefault, start } from '../game/commands.js';
 import { validGoal } from '../game/targets.js';
 import { pinnedTrainingPlan, pinnedWork } from '../game/training-plan.js';
 import { renderActivities, supportButton } from './activity-list.js';
@@ -23,11 +23,11 @@ const pinnedRow = $('pinned-work');
 const pinnedTrain = $('pinned-train');
 const pinnedLoop = $('pinned-loop');
 const pinnedStart = $('pinned-start');
+const selectedDetails = $('selected-details');
 let refreshPanel;
 function closePanel() {
     panel.hidden = true;
     refreshPanel = undefined;
-    $('pin').onclick = null;
 }
 $('close-action').addEventListener('click', closePanel);
 const settings = document.querySelector('.village-settings');
@@ -70,7 +70,7 @@ const routine = createElapsedRuntime(monthMs, (months) => {
     if (trainingGoal && !state.active) {
         const finished = target && attributeLevel(state.life.xp[target.attribute]) >= target.level;
         if (finished && trainingGoal === state.pinned && !state.life.ended && !startTrainingStep())
-            recordNotice(state, 'Training complete. Start the pinned activity when ready.');
+            recordNotice(state, 'Training complete.');
         if (!state.active)
             trainingGoal = undefined;
     }
@@ -135,10 +135,7 @@ function renderScreen() {
         defaultButton,
         recommendation,
         autoTraining,
-        inspect(id, mode) {
-            refreshPanel = openAction(state, id, mode, { redraw, closePanel, defaultButton, begin: beginActivity });
-            panel.hidden = false;
-        },
+        inspect,
         encounter(id) {
             const now = performance.now();
             withRoutinePaused(now, () => {
@@ -156,6 +153,25 @@ function renderScreen() {
         },
     });
 }
+function inspect(id, mode) {
+    refreshPanel = openAction(state, id, mode, {
+        redraw, closePanel, defaultButton, begin: beginActivity,
+        select(choice) {
+            if (!selectProject(village, state, choice))
+                return;
+            trainingGoal = undefined;
+            closePanel();
+            redraw();
+            selectedDetails.focus({ preventScroll: true });
+        },
+        clear() {
+            clearProject(state);
+            trainingGoal = undefined;
+            redraw();
+        },
+    });
+    panel.hidden = false;
+}
 function renderPinnedRow(autoTraining) {
     const id = state.pinned;
     pinnedRow.hidden = !id || state.life.ended || state.city.finished || !!state.life.combat;
@@ -165,21 +181,23 @@ function renderPinnedRow(autoTraining) {
     const running = state.active?.id === id;
     const recommendation = !running && !autoTraining && work ? pinnedTrainingPlan(village, state) : undefined;
     const title = actionLabel(village, state, id);
-    $('pinned-title').textContent = title;
+    $('pinned-title').textContent = work?.repeat ? title + ' → Lv ' + work.repeat : title;
+    selectedDetails.setAttribute('aria-label', 'Selected project · ' + title + ' details');
     const drill = recommendation && village.activities[recommendation.choice.id].title;
     const estimate = $('pinned-estimate');
     estimate.textContent = autoTraining ? 'Training · ' + village.activities[state.active.id].title
         : running ? 'In progress'
-            : drill ? 'After +1 ≈ ' + duration(recommendation.total)
-                : work?.months != null ? 'Work ≈ ' + duration(work.months)
-                    : state.life.recovery ? 'Recovering' : 'Unavailable';
+            : recommendation?.direct !== undefined ? 'Train saves ≈ ' + duration(recommendation.direct - recommendation.total)
+                : recommendation ? 'After +1 ≈ ' + duration(recommendation.total)
+                    : work?.months != null ? 'Work ≈ ' + duration(work.months)
+                        : state.life.recovery ? 'Recovering' : 'Unavailable';
     estimate.title = drill ? drill + ' · ' + estimate.textContent : estimate.textContent;
     pinnedTrain.disabled = !recommendation;
     pinnedTrain.title = drill ? 'Train for ' + title + ' · ' + drill : 'Train for ' + title;
     pinnedTrain.setAttribute('aria-label', 'Train for ' + title);
     pinnedLoop.setAttribute('aria-pressed', String(trainingLoop));
     pinnedStart.disabled = !work || running;
-    pinnedStart.setAttribute('aria-label', 'Start ' + title);
+    pinnedStart.setAttribute('aria-label', 'Go · ' + title);
     return recommendation;
 }
 // Account for elapsed work before a command changes rates or replaces the activity.
@@ -225,6 +243,13 @@ function beginTraining() {
     redraw();
 }
 pinnedTrain.addEventListener('click', beginTraining);
+selectedDetails.addEventListener('click', () => {
+    const id = state.pinned;
+    if (!id)
+        return;
+    const mode = pinnedWork(village, state)?.mode ?? Object.keys(village.activities[id].modes)[0];
+    inspect(id, mode);
+});
 pinnedLoop.addEventListener('click', () => {
     trainingLoop = !trainingLoop;
     if (!trainingLoop)
@@ -235,7 +260,7 @@ pinnedStart.addEventListener('click', () => {
     const now = performance.now();
     const started = withRoutinePaused(now, () => {
         const work = pinnedWork(village, state);
-        return !!work && state.active?.id !== work.id && start(village, state, work.id, work.mode);
+        return !!work && state.active?.id !== work.id && start(village, state, work.id, work.mode, { repeat: work.repeat });
     });
     if (started) {
         trainingGoal = undefined;

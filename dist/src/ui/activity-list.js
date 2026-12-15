@@ -33,7 +33,7 @@ export function renderActivities(screen, state, tab, actions) {
                 actions.inspect(row.id, row.mode);
                 button.scrollIntoView({ block: 'nearest' });
             });
-            addButtonIcon(button, actionIcon(row.id), state.pinned === row.id ? 'Pinned' : row.reason ? 'Locked' : undefined);
+            addButtonIcon(button, actionIcon(row.id), state.pinned === row.id ? 'Selected' : row.reason ? 'Locked' : undefined);
             button.classList.add('action-' + group);
             if (row.id === recommendation?.choice.id || (actions.autoTraining && row.id === state.active?.id)) {
                 const marker = element('span', '↗', 'activity-marker training-marker');

@@ -28,7 +28,10 @@ const sight = (
 
 export const explorationActivities: Record<string, Activity> = {
   'spring.site': sight('Spring', 40, 1, 0, 'Tap spring → life +1 yr.'),
-  'forest.deep': sight('Deep woods', 1250, 0.8, 0, 'Wood +70% · unlock boar', [known('clearing')]),
+  'forest.deep': {
+    ...sight('Deep woods', 1250, 0.8, 0, 'Wood +70% · unlock boar', [known('clearing')]),
+    projectFlow: true,
+  },
   'orchard.site': sight('Old orchard', 70, 0.9, 0, 'Restore → base farm pay +30%'),
   clearing: sight('Clearing', 80, 0.8, 0, 'Unlock deep woods and trail'),
   quarry: {

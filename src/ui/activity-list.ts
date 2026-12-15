@@ -67,7 +67,7 @@ export function renderActivities(
       addButtonIcon(
         button,
         actionIcon(row.id),
-        state.pinned === row.id ? 'Pinned' : row.reason ? 'Locked' : undefined,
+        state.pinned === row.id ? 'Selected' : row.reason ? 'Locked' : undefined,
       );
       button.classList.add('action-' + group);
       if (row.id === recommendation?.choice.id || (actions.autoTraining && row.id === state.active?.id)) {
