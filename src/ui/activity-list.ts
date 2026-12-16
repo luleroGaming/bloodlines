@@ -4,7 +4,6 @@ import { capacity, context } from '../game/state.js';
 import { canEquip } from '../game/commands.js';
 import { encounterStatus } from '../game/combat.js';
 import { viewActions } from '../game/planning.js';
-import type { pinnedTrainingPlan } from '../game/training-plan.js';
 import { materials } from '../game/model.js';
 import type { State, Mode, Group } from '../game/model.js';
 import {
@@ -25,8 +24,6 @@ type ListActions = {
   encounter: (id: string) => void;
   equip: (id: string) => void;
   defaultButton: (id: string) => HTMLButtonElement;
-  recommendation: ReturnType<typeof pinnedTrainingPlan>;
-  autoTraining: boolean;
 };
 
 export function supportButton(state: State, id: string, change: () => void) {
@@ -51,10 +48,9 @@ export function supportButton(state: State, id: string, change: () => void) {
 export function renderActivities(
   screen: HTMLElement,
   state: State,
-  tab: 'village' | 'actions' | 'explore',
+  tab: 'build' | 'prep' | 'explore',
   actions: ListActions,
 ) {
-  const { recommendation } = actions;
   function actionList(title: string, group: Group) {
     const rows = viewActions(village, state, group);
     if (!rows.length) return;
@@ -67,22 +63,9 @@ export function renderActivities(
       addButtonIcon(
         button,
         actionIcon(row.id),
-        state.pinned === row.id ? 'Selected' : row.reason ? 'Locked' : undefined,
+        state.plan?.some((entry) => entry.id === row.id) ? 'Planned' : row.reason ? 'Locked' : undefined,
       );
       button.classList.add('action-' + group);
-      if (row.id === recommendation?.choice.id || (actions.autoTraining && row.id === state.active?.id)) {
-        const marker = element('span', '↗', 'activity-marker training-marker');
-        marker.setAttribute('aria-hidden', 'true');
-        button.append(marker);
-        button.classList.add('recommended-training');
-        const saving = recommendation?.direct === undefined
-          ? ''
-          : ' · saves about ' + duration(recommendation.direct - recommendation.total);
-        const goal = actionLabel(village, state, state.pinned!);
-        const description = actions.autoTraining ? 'Training for ' + goal : 'Best next drill for ' + goal + saving;
-        button.title = description;
-        button.setAttribute('aria-description', description);
-      }
       if (row.reason) button.classList.add('locked');
       if (group === 'work' && !row.reason) {
         const pair = element('div', '', 'work-choice');
@@ -94,7 +77,7 @@ export function renderActivities(
     list.setAttribute('aria-label', title);
     screen.append(list);
   }
-  if (tab === 'village') {
+  if (tab === 'build') {
     if (state.city.tier > 0) screen.append(element('h3', stages[state.city.tier]));
     const cap = capacity(village, state);
     const stats = element('p', '', 'town-stats');
@@ -109,15 +92,6 @@ export function renderActivities(
     }
     screen.append(stats);
     actionList('Build', 'town');
-    if (state.life.workers.length) {
-      const crew = element('p');
-      crew.append(
-        element('strong', 'Crew · '),
-        state.life.workers.map((id) => village.workers[id].title).join(' · '),
-      );
-      screen.append(crew);
-    }
-    actionList('Recruit', 'recruitment');
   } else if (tab === 'explore') {
     actionList('Places', 'territory');
     const c = context(village, state);
@@ -144,8 +118,11 @@ export function renderActivities(
     text(screen, 'Resources · ' + access.join(' · '));
   } else {
     actionList('Train', 'training');
-    actionList('Work and rest', 'work');
+    if (state.life.workers.length)
+      text(screen, 'Crew · ' + state.life.workers.map((id) => village.workers[id].title).join(' · '));
+    actionList('Recruit', 'recruitment');
     actionList('Get gear', 'craft');
+    actionList('Work and rest', 'work');
     const gear = element('div', '', 'village-actions');
     for (const id of state.life.owned) {
       const item = village.activities[id];

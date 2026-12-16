@@ -1,56 +1,52 @@
 import { village } from '../../content/village.js';
-import { viewActions, projectComparison } from '../game/planning.js';
-import { actionLabel, activityIcons, duration, element, text } from './presentation.js';
-export function renderProjectPreview(body, state, id, target, prepare, selected, selectProject) {
+import { forecastPlan, planForecastKey } from '../game/plan-forecast.js';
+import { viewActions } from '../game/planning.js';
+import { actionLabel, element, text } from './presentation.js';
+import { reachLabel } from './plan-view.js';
+export function renderProjectPreview(body, state, id, target, prepare, selected, remember, cache) {
     const data = village.activities[id];
-    const nextTitle = (key) => actionLabel(village, state, key);
-    const projects = data.worker && !state.pinned ? viewActions(village, state, 'town').filter((row) => !row.reason) : [];
-    let previewProject = projects.find((row) => row.id === selected) ?? projects.find((row) => row.id === 'home') ?? projects[0];
-    if (!state.pinned && !previewProject)
+    const orders = state.plan ?? [];
+    const projects = data.worker && !orders.length ? viewActions(village, state, 'town').filter((row) => !row.reason) : [];
+    let previewProject = projects.find((row) => row.id === selected) ?? projects[0];
+    if (!orders.length && !previewProject)
         return;
     const preview = element('section', '', 'project-preview');
     const comparison = element('div', '', 'comparison');
-    comparison.setAttribute('aria-live', 'polite');
     function compare() {
         comparison.replaceChildren();
-        const project = state.pinned ?? previewProject?.id;
-        if (!project)
+        const plan = orders.length ? orders : previewProject ? [previewProject] : [];
+        if (!plan.length)
             return;
-        if (state.pinned) {
-            const name = element('span', nextTitle(project));
-            name.title = nextTitle(project);
-            comparison.append(name);
+        if (state.active || state.life.recovery) {
+            text(comparison, 'Compare after current work.');
+            return;
         }
         if (!target.validity.valid) {
-            comparison.append(element('span', '—'), element('strong', '—'));
+            text(comparison, 'Choose a valid target.');
             return;
         }
-        const result = projectComparison(village, state, project, prepare());
-        if (!result) {
-            text(comparison, 'No estimate.');
-            return;
+        const choice = prepare();
+        const key = JSON.stringify([planForecastKey(state), plan, choice]);
+        let result = cache.get(key);
+        if (result === undefined) {
+            const after = forecastPlan(village, state, plan, choice);
+            result = after ? reachLabel(state, plan, after) : 'Preparation does not fit this life.';
+            cache.clear();
+            cache.set(key, result);
         }
-        const { now, preparation, after, saved } = result;
-        const delta = Math.abs(saved) < 0.005
-            ? element('strong', '±0 mo')
-            : element('strong', (saved > 0 ? '−' : '+') + duration(Math.abs(saved)), saved > 0 ? 'time-saved' : 'time-added');
-        comparison.title = 'Total with prep · change vs starting now (' + duration(now) + ')';
-        const formula = element('span', activityIcons[data.group] + ' + ' + activityIcons[village.activities[project].group], 'formula');
-        formula.setAttribute('role', 'img');
-        formula.setAttribute('aria-label', (data.worker ? 'Recruit' : 'Train') + ' then ' + nextTitle(project));
-        comparison.append(formula, element('span', duration(preparation + after)), delta);
+        comparison.append(element('strong', data.worker ? 'With hire' : 'With training'), element('span', result));
     }
-    if (!state.pinned) {
+    if (!orders.length && previewProject) {
         const label = element('label', 'Build');
         const select = element('select');
         for (const row of projects) {
-            const option = element('option', nextTitle(row.id));
+            const option = element('option', actionLabel(village, state, row.id));
             option.value = row.id;
             select.append(option);
         }
         select.value = previewProject.id;
         select.addEventListener('change', () => {
-            selectProject(select.value);
+            remember(select.value);
             previewProject = projects[select.selectedIndex];
             compare();
         });
@@ -59,9 +55,6 @@ export function renderProjectPreview(body, state, id, target, prepare, selected,
     }
     target.addEventListener('input', compare);
     preview.append(comparison);
-    if (state.pinned)
-        body.prepend(preview);
-    else
-        body.append(preview);
+    body.append(preview);
     compare();
 }

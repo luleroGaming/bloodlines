@@ -4,18 +4,18 @@ The [progression audit](../temp/analysis/progression/README.md) records the curr
 
 ## Next iteration
 
-1. **Play one fresh life at 1× on a phone.** Note the first permanent gain you pursue, which drills feel worth choosing, and when you first want to skip time. Compare the pinned finish estimate with the actual outcome, including skill gains during work. Use the findings to decide how much training automation is useful.
+1. **Play one fresh life at 1× on a phone.** Note the first permanent gain you pursue, which drills feel worth choosing, and when you first want to skip time. Compare the plan forecast with the actual outcome, including skill gains during work. Use the findings to decide how much training automation is useful.
 2. **Make settings easier to use.** Close the menu on outside tap or Escape and keep the cog as the entry point when settings grow into a page. Add a reversible dev-only **Unlock all QoL** toggle that bypasses mastery requirements while preserving earned mastery and ordinary prerequisites.
-3. **Separate selected projects from direct activities.** Select a building, craft, or longer expedition before starting it with Go below the progress bar. Train and Loop stay in that row. Actions highlights the recommended +1. Leave quick scouting and standalone training as direct actions. Test Home I, a craft, and a Spring detour on a phone before deciding how to group projects in navigation.
+3. **Playtest the five tabs and whole-plan Training.** Add construction from Build, crafts from Prep, and long expeditions from Explore. In Plan, compare Start now with Train first, then start the next order manually. Verify that controls stay put and forecasts are reused during work.
 
 4. **Auto-equip gear and make slot choices easier.** When a newly acquired item’s slot is empty, equip it automatically. If the slot is occupied, keep the current item until the player chooses a replacement. Try the same selection pattern as default activities, with the equipment slot taking the place of the resource. Show which item is active and make switching or clearing the slot easy.
 
 ## Mid term
 
 1. **Shorten the stretch from 10 to 22 villagers.** Compare cheaper village capacity levels with fewer, larger paired upgrades after level I. Preserve the earned first build. Measure elapsed time and how many decisions the player repeats.
-2. **Make the first new household change a decision.** Test this separately from capacity pacing. At 11 people, compare assigning one persistent household to the construction crew or to a town service such as timber preparation. Show the effect on the pinned finish time and what a successor keeps. Use a fixed roster first and check that paid recruits still earn their cost before trying a random shortlist with a reliable fallback.
+2. **Make the first new household change a decision.** Test this separately from capacity pacing. At 11 people, compare assigning one persistent household to the construction crew or to a town service such as timber preparation. Show the effect on the plan forecast and what a successor keeps. Use a fixed roster first and check that paid recruits still earn their cost before trying a random shortlist with a reliable fallback.
 3. **Spread out new options across the route.** Break up the clusters of Market and Forge unlocks, then revisit the Valley and the final stretch. During the playtest, check whether players understand why the Hill Guard matters.
-4. **Evaluate hiring and crafting as preparation.** Once automated training proves useful for one pinned goal, test whether an optional hire or craft gives the player a meaningful choice about how to spend the current life.
+4. **Evaluate hiring and crafting as preparation.** Once whole-plan training proves useful, test whether an optional hire or craft gives the player a meaningful choice about how to spend the current life.
 
 ## Long term
 

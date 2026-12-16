@@ -27,7 +27,7 @@ type PanelActions = {
   defaultButton: (id: string) => HTMLButtonElement;
   begin: (choice: Choice) => boolean;
   select: (choice: Choice) => void;
-  clear: () => void;
+  viewPlan: () => void;
 };
 
 export function openAction(state: State, id: string, initial: Mode, actions: PanelActions) {
@@ -37,6 +37,7 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
   const body = $('action-details'),
     data = village.activities[id];
   const project = usesProjectRow(data);
+  const previewCache = new Map<string, string>();
   let workBreakdown: HTMLDetailsElement | undefined;
   let mode = initial,
     editing = false,
@@ -70,10 +71,10 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
         ? fmt(plan.yieldPerMonth) + ' ' + materialNames[data.output] + '/mo'
         : activityHint(id);
     if (benefit) body.append(element('p', benefit, 'activity-hint'));
-    const pinned = state.pinned === id;
+    const order = state.plan?.find((entry) => entry.id === id);
     if (plan.reason) {
       text(body, plan.reason);
-      if (pinned) buttons.append(control('Clear', actions.clear, true));
+      if (order) buttons.append(control('View plan', actions.viewPlan, true));
       return;
     }
     const options = actionOptions(village, state, id, mode);
@@ -110,7 +111,7 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
     } else if (options.repeat) {
       target.min = String(options.repeat.min);
       target.max = String(options.repeat.max);
-      target.value = String(pinned ? state.pinnedRepeat ?? options.repeat.min : options.repeat.min);
+      target.value = String(order?.repeat ?? options.repeat.min);
       target.setAttribute('aria-label', 'Last level');
       fields.append(target);
     }
@@ -138,6 +139,7 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
         (value) => {
           selected = value;
         },
+        previewCache,
       );
     }
     function choice(targeted: boolean): Choice {
@@ -161,11 +163,11 @@ export function openAction(state: State, id: string, initial: Mode, actions: Pan
     }
     const hasTarget = fields.contains(target);
     if (project) {
-      if (editing || !pinned) {
-        buttons.append(control(editing ? 'Select target' : 'Select', () => {
+      if (editing || !order) {
+        buttons.append(control(editing ? 'Plan target' : 'Add to plan', () => {
           if (!editing || target.reportValidity()) actions.select(choice(editing));
         }));
-      } else buttons.append(control('Clear', actions.clear, true));
+      } else buttons.append(control('View plan', actions.viewPlan, true));
     } else if (data.progress === 'site') buttons.append(control('Scout', begin));
     else if (training && !editing) buttons.append(control('+1 level', begin));
     else

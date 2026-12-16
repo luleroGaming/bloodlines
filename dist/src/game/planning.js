@@ -1,8 +1,7 @@
 import { monthsToTarget } from './targets.js';
 import { attributeProgress, context } from './state.js';
-import { availableModes, isPinnable, visibleActivity } from './eligibility.js';
+import { visibleActivity } from './eligibility.js';
 import { quote, workerOutput, progressOf, recoveryPlan } from './production.js';
-import { attributes } from './model.js';
 // List the same production constraints that the detail panel and Start enforce.
 export function viewActions(def, state, group) {
     const c = context(def, state);
@@ -17,39 +16,6 @@ export function viewActions(def, state, group) {
         }));
         return methods.find((method) => !method.reason) ?? methods[0];
     });
-}
-// Compare remaining work at today's rates, including XP from the preparation's supports.
-export function projectComparison(def, state, project, prep) {
-    const action = def.activities[prep.id];
-    if (!isPinnable(def.activities[project]) || !action)
-        return;
-    const mode = availableModes(def, state, project)[0];
-    if (!mode)
-        return;
-    const now = quote(def, state, project, mode).months;
-    const plan = quote(def, state, prep.id, prep.mode);
-    if (now == null || !plan.xp)
-        return;
-    const life = { ...state.life, xp: { ...state.life.xp } };
-    let preparation;
-    if (action.worker && plan.months != null) {
-        preparation = plan.months;
-        life.workers = [...life.workers, action.worker];
-    }
-    else if (action.group === 'training' && prep.target) {
-        const months = monthsToTarget(state, prep.target, plan.xp);
-        if (months == null)
-            return;
-        preparation = months;
-    }
-    else
-        return;
-    for (const attr of attributes)
-        life.xp[attr] += preparation * (plan.xp[attr] ?? 0);
-    const after = quote(def, { ...state, life }, project, mode).months;
-    if (after == null)
-        return;
-    return { now, preparation, after, saved: now - (preparation + after) };
 }
 export function activeProgress(def, state) {
     const recovery = state.life.recovery;
@@ -71,9 +37,6 @@ export function activeProgress(def, state) {
             : undefined;
     return { months, bar, reason: plan.reason };
 }
-export function canPin(def, state, id, mode, plan = quote(def, state, id, mode)) {
-    return isPinnable(def.activities[id]) && (state.pinned === id || !plan.reason);
-}
 export function activityDetails(def, state, id, mode) {
     const crew = workerOutput(def, state);
     const plan = quote(def, state, id, mode, crew);
@@ -86,7 +49,6 @@ export function activityDetails(def, state, id, mode) {
     const yieldPerMonth = output ? output * (plan.parts?.[0].weight ?? 0) : 0;
     return {
         ...plan,
-        canPin: canPin(def, state, id, mode, plan),
         saved,
         yieldPerMonth,
         progress: progressOf(state, id, action, mode),

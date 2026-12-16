@@ -22,7 +22,6 @@ export function supportButton(state, id, change) {
     return button;
 }
 export function renderActivities(screen, state, tab, actions) {
-    const { recommendation } = actions;
     function actionList(title, group) {
         const rows = viewActions(village, state, group);
         if (!rows.length)
@@ -33,21 +32,8 @@ export function renderActivities(screen, state, tab, actions) {
                 actions.inspect(row.id, row.mode);
                 button.scrollIntoView({ block: 'nearest' });
             });
-            addButtonIcon(button, actionIcon(row.id), state.pinned === row.id ? 'Selected' : row.reason ? 'Locked' : undefined);
+            addButtonIcon(button, actionIcon(row.id), state.plan?.some((entry) => entry.id === row.id) ? 'Planned' : row.reason ? 'Locked' : undefined);
             button.classList.add('action-' + group);
-            if (row.id === recommendation?.choice.id || (actions.autoTraining && row.id === state.active?.id)) {
-                const marker = element('span', '↗', 'activity-marker training-marker');
-                marker.setAttribute('aria-hidden', 'true');
-                button.append(marker);
-                button.classList.add('recommended-training');
-                const saving = recommendation?.direct === undefined
-                    ? ''
-                    : ' · saves about ' + duration(recommendation.direct - recommendation.total);
-                const goal = actionLabel(village, state, state.pinned);
-                const description = actions.autoTraining ? 'Training for ' + goal : 'Best next drill for ' + goal + saving;
-                button.title = description;
-                button.setAttribute('aria-description', description);
-            }
             if (row.reason)
                 button.classList.add('locked');
             if (group === 'work' && !row.reason) {
@@ -62,7 +48,7 @@ export function renderActivities(screen, state, tab, actions) {
         list.setAttribute('aria-label', title);
         screen.append(list);
     }
-    if (tab === 'village') {
+    if (tab === 'build') {
         if (state.city.tier > 0)
             screen.append(element('h3', stages[state.city.tier]));
         const cap = capacity(village, state);
@@ -78,12 +64,6 @@ export function renderActivities(screen, state, tab, actions) {
         }
         screen.append(stats);
         actionList('Build', 'town');
-        if (state.life.workers.length) {
-            const crew = element('p');
-            crew.append(element('strong', 'Crew · '), state.life.workers.map((id) => village.workers[id].title).join(' · '));
-            screen.append(crew);
-        }
-        actionList('Recruit', 'recruitment');
     }
     else if (tab === 'explore') {
         actionList('Places', 'territory');
@@ -110,8 +90,11 @@ export function renderActivities(screen, state, tab, actions) {
     }
     else {
         actionList('Train', 'training');
-        actionList('Work and rest', 'work');
+        if (state.life.workers.length)
+            text(screen, 'Crew · ' + state.life.workers.map((id) => village.workers[id].title).join(' · '));
+        actionList('Recruit', 'recruitment');
         actionList('Get gear', 'craft');
+        actionList('Work and rest', 'work');
         const gear = element('div', '', 'village-actions');
         for (const id of state.life.owned) {
             const item = village.activities[id];

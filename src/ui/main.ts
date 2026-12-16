@@ -3,12 +3,16 @@ import { attackMs, monthMs, village } from '../../content/village.js';
 import { advance } from '../game/simulation.js';
 import { attack, encounter, retreat } from '../game/combat.js';
 import { attributeLevel, beginLife, newWorld, recordNotice, stopActivity } from '../game/state.js';
-import { clearProject, equip, selectProject, setDefault, start } from '../game/commands.js';
+import { equip, setDefault, start, startReason } from '../game/commands.js';
 import { validGoal } from '../game/targets.js';
-import { pinnedTrainingPlan, pinnedWork } from '../game/training-plan.js';
+import { nextEducationStep, planForecastKey } from '../game/plan-forecast.js';
+import type { forecastEducation } from '../game/plan-forecast.js';
+import { educationCache } from './education-cache.js';
+import { addToPlan, moveInPlan, removeFromPlan } from '../game/plan.js';
+import { orderTitle, renderPlan } from './plan-view.js';
 import { renderActivities, supportButton } from './activity-list.js';
 import type { Choice, Mode } from '../game/model.js';
-import { actionLabel, control, duration } from './presentation.js';
+import { control } from './presentation.js';
 import { openAction } from './panel.js';
 import { devBuild } from '../build-info.js';
 import { createElapsedRuntime, createStepRuntime } from '../runtime.js';
@@ -17,16 +21,13 @@ import { renderStatus } from './hud.js';
 import { renderGlossary, renderHero, renderHistory } from './info.js';
 
 const $ = (id: string) => document.getElementById(id)!;
-const tabNames = ['village', 'actions', 'explore', 'info'] as const;
+const tabNames = ['build', 'explore', 'prep', 'plan', 'info'] as const;
 type Tab = (typeof tabNames)[number];
 const infoViews = ['Hero', 'Logs', 'Glossary'] as const;
 let infoView: (typeof infoViews)[number] = 'Hero';
 const panel = $('action-panel');
-const pinnedRow = $('pinned-work');
-const pinnedTrain = $('pinned-train') as HTMLButtonElement;
-const pinnedLoop = $('pinned-loop') as HTMLButtonElement;
-const pinnedStart = $('pinned-start') as HTMLButtonElement;
-const selectedDetails = $('selected-details') as HTMLButtonElement;
+const planControls = $('plan-controls');
+const planStart = $('plan-start') as HTMLButtonElement;
 let refreshPanel: (() => void) | undefined;
 function closePanel() {
   panel.hidden = true;
@@ -45,12 +46,14 @@ document.addEventListener('keydown', (event) => {
   } else closePanel();
 });
 const resetDialog = $('reset-dialog') as HTMLDialogElement;
-let tab: Tab = 'village';
+let tab: Tab = 'build';
 let state = load();
 let lastSave = 0;
 let saveFailed = false;
-let trainingGoal: string | undefined;
-let trainingLoop = true;
+type Forecast = ReturnType<typeof forecastEducation>;
+let education: { steps: NonNullable<Forecast>['steps']; endKey: string } | undefined;
+const forecasts = educationCache(village);
+let paintedPlan = '';
 
 function save() {
   lastSave = performance.now();
@@ -69,11 +72,10 @@ let lastSignature = '';
 const routine = createElapsedRuntime(monthMs, (months) => {
   const target = state.active?.target;
   const elapsed = advance(village, state, months);
-  if (trainingGoal && !state.active) {
+  if (education && !state.active) {
     const finished = target && attributeLevel(state.life.xp[target.attribute]) >= target.level;
-    if (finished && trainingGoal === state.pinned && !state.life.ended && !startTrainingStep())
-      recordNotice(state, 'Training complete.');
-    if (!state.active) trainingGoal = undefined;
+    if (!finished || state.life.ended || state.city.finished) education = undefined;
+    else if (!continueEducation()) recordNotice(state, 'Training complete.');
   }
   return elapsed > 0 && !!(state.active || state.life.recovery) && !state.life.ended && !state.city.finished;
 });
@@ -98,9 +100,13 @@ function switchTab(next: Tab) {
 function renderScreen() {
   if (state.life.combat || state.life.ended || state.city.finished) closePanel();
   const screen = $('screen');
-  screen.replaceChildren();
-  const autoTraining = !!state.active && !!trainingGoal && trainingGoal === state.pinned;
-  const recommendation = renderPinnedRow(autoTraining);
+  const showPlan = tab === 'plan' && !state.life.combat && !state.life.ended && !state.city.finished;
+  screen.classList.toggle('plan-screen', showPlan);
+  planControls.hidden = !showPlan || !state.plan?.length;
+  if (!showPlan) {
+    paintedPlan = '';
+    screen.replaceChildren();
+  }
   $('tabs').hidden = state.life.ended || !!state.life.combat || state.city.finished;
   $('info-tabs').hidden = $('tabs').hidden || tab !== 'info';
   for (const node of $('info-tabs').children)
@@ -110,7 +116,7 @@ function renderScreen() {
   if (state.city.finished || state.life.ended) {
     return renderOutcome(screen, state, () => {
       if (beginLife(village, state)) {
-        tab = 'village';
+        tab = 'build';
         screen.scrollTop = 0;
         redraw();
       }
@@ -124,21 +130,24 @@ function renderScreen() {
       redraw();
     });
   }
+  if (showPlan) {
+    renderPlanScreen(screen);
+    return;
+  }
   if (tab === 'info') {
     if (infoView === 'Logs') return renderHistory(screen, state);
     if (infoView === 'Glossary') return renderGlossary(screen);
     return renderHero(screen, state);
   }
+  if (tab === 'plan') return;
   renderActivities(screen, state, tab, {
     defaultButton,
-    recommendation,
-    autoTraining,
     inspect,
     encounter(id) {
       const now = performance.now();
       withRoutinePaused(now, () => {
         if (encounter(village, state, id)) {
-          trainingGoal = undefined;
+          education = undefined;
           screen.scrollTop = 0;
           fight.start(now);
         }
@@ -155,47 +164,65 @@ function inspect(id: string, mode: Mode) {
   refreshPanel = openAction(state, id, mode, {
     redraw, closePanel, defaultButton, begin: beginActivity,
     select(choice) {
-      if (!selectProject(village, state, choice)) return;
-      trainingGoal = undefined;
-      closePanel();
-      redraw();
-      selectedDetails.focus({ preventScroll: true });
+      if (!addToPlan(village, state, choice)) return;
+      planChanged();
+      switchTab('plan');
     },
-    clear() {
-      clearProject(state);
-      trainingGoal = undefined;
-      redraw();
+    viewPlan() {
+      closePanel();
+      switchTab('plan');
     },
   });
   panel.hidden = false;
 }
 
-function renderPinnedRow(autoTraining: boolean) {
-  const id = state.pinned;
-  pinnedRow.hidden = !id || state.life.ended || state.city.finished || !!state.life.combat;
-  if (!id || pinnedRow.hidden) return;
-  const work = pinnedWork(village, state);
-  const running = state.active?.id === id;
-  const recommendation = !running && !autoTraining && work ? pinnedTrainingPlan(village, state) : undefined;
-  const title = actionLabel(village, state, id);
-  $('pinned-title').textContent = work?.repeat ? title + ' → Lv ' + work.repeat : title;
-  selectedDetails.setAttribute('aria-label', 'Selected project · ' + title + ' details');
-  const drill = recommendation && village.activities[recommendation.choice.id].title;
-  const estimate = $('pinned-estimate');
-  estimate.textContent = autoTraining ? 'Training · ' + village.activities[state.active!.id].title
-    : running ? 'In progress'
-    : recommendation?.direct !== undefined ? 'Train saves ≈ ' + duration(recommendation.direct - recommendation.total)
-    : recommendation ? 'After +1 ≈ ' + duration(recommendation.total)
-    : work?.months != null ? 'Work ≈ ' + duration(work.months)
-    : state.life.recovery ? 'Recovering' : 'Unavailable';
-  estimate.title = drill ? drill + ' · ' + estimate.textContent : estimate.textContent;
-  pinnedTrain.disabled = !recommendation;
-  pinnedTrain.title = drill ? 'Train for ' + title + ' · ' + drill : 'Train for ' + title;
-  pinnedTrain.setAttribute('aria-label', 'Train for ' + title);
-  pinnedLoop.setAttribute('aria-pressed', String(trainingLoop));
-  pinnedStart.disabled = !work || running;
-  pinnedStart.setAttribute('aria-label', 'Go · ' + title);
-  return recommendation;
+function planChanged() {
+  education = undefined;
+  forecasts.invalidate();
+  closePanel();
+  redraw();
+}
+
+function renderPlanScreen(screen: HTMLElement) {
+  const orders = state.plan ?? [];
+  const first = orders[0];
+  const reason = first ? startReason(village, state, first) : '';
+  const label = first ? orderTitle(state, first) : '';
+  planStart.disabled = !first || !!reason || state.active?.id === first?.id;
+  planStart.setAttribute('aria-label', first ? 'Start ' + label : 'Start next');
+  const next = $('plan-next');
+  if (next.textContent !== label) {
+    next.textContent = label;
+    next.title = label;
+  }
+  const forecast = first ? forecasts.read(state) : undefined;
+  const key = JSON.stringify([orders, orders.map((order) => orderTitle(state, order)),
+    !!state.active, !!education, !!state.life.recovery, reason, forecasts.revision]);
+  if (key === paintedPlan) return;
+  paintedPlan = key;
+  const scroll = screen.scrollTop;
+  const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.planFocus : undefined;
+  screen.replaceChildren();
+  renderPlan(screen, state, forecast, !!education, {
+    train: beginTraining,
+    add: () => switchTab('build'),
+    inspect: (order) => inspect(order.id, order.mode),
+    move(index, offset) {
+      moveInPlan(state, index, offset);
+      planChanged();
+    },
+    remove(id) {
+      removeFromPlan(state, id);
+      planChanged();
+    },
+  });
+  screen.scrollTop = scroll;
+  if (focused) {
+    const buttons = Array.from(screen.querySelectorAll<HTMLButtonElement>('[data-plan-focus]'));
+    const target = buttons.find((button) => button.dataset.planFocus === focused && !button.disabled)
+      ?? buttons.find((button) => button.dataset.planFocus === focused.split('/')[0]);
+    target?.focus({ preventScroll: true });
+  }
 }
 
 // Account for elapsed work before a command changes rates or replaces the activity.
@@ -220,48 +247,48 @@ function beginActivity(choice: Choice) {
   const now = performance.now();
   const started = withRoutinePaused(now, () => start(village, state, choice.id, choice.mode, choice));
   if (started) {
-    trainingGoal = undefined;
+    education = undefined;
     routine.resume(now);
   }
   return started;
 }
 
-function startTrainingStep() {
-  const step = pinnedTrainingPlan(village, state)?.choice;
-  return !!step && start(village, state, step.id, step.mode, step);
+function continueEducation() {
+  const key = planForecastKey(state);
+  if (!education) {
+    const preview = forecasts.read(state);
+    if (preview) education = { steps: [...preview.steps], endKey: preview.endKey };
+  }
+  const expected = education?.steps[0]?.key ?? education?.endKey;
+  let choice: Choice | undefined;
+  if (expected === key) choice = education?.steps.shift()?.choice;
+  else {
+    choice = nextEducationStep(village, state)?.choice;
+    education = { steps: [], endKey: '' };
+  }
+  if (choice && start(village, state, choice.id, choice.mode, choice)) return true;
+  education = undefined;
+  return false;
 }
 
 function beginTraining() {
   const now = performance.now();
-  const started = withRoutinePaused(now, startTrainingStep);
+  const started = withRoutinePaused(now, () => !state.active && continueEducation());
   if (started) {
-    trainingGoal = trainingLoop ? state.pinned : undefined;
     routine.resume(now);
     closePanel();
-  } else recordNotice(state, 'No available drill improves the estimated finish.');
+  }
   redraw();
 }
 
-pinnedTrain.addEventListener('click', beginTraining);
-selectedDetails.addEventListener('click', () => {
-  const id = state.pinned;
-  if (!id) return;
-  const mode = pinnedWork(village, state)?.mode ?? Object.keys(village.activities[id].modes)[0] as Mode;
-  inspect(id, mode);
-});
-pinnedLoop.addEventListener('click', () => {
-  trainingLoop = !trainingLoop;
-  if (!trainingLoop) trainingGoal = undefined;
-  renderScreen();
-});
-pinnedStart.addEventListener('click', () => {
+planStart.addEventListener('click', () => {
   const now = performance.now();
   const started = withRoutinePaused(now, () => {
-    const work = pinnedWork(village, state);
-    return !!work && state.active?.id !== work.id && start(village, state, work.id, work.mode, { repeat: work.repeat });
+    const work = state.plan?.[0];
+    return !!work && state.active?.id !== work.id && start(village, state, work.id, work.mode, work);
   });
   if (started) {
-    trainingGoal = undefined;
+    education = undefined;
     routine.resume(now);
     closePanel();
   }
@@ -288,7 +315,7 @@ $('pause').addEventListener('click', () => {
   redraw();
 });
 $('stop').addEventListener('click', () => {
-  trainingGoal = undefined;
+  education = undefined;
   routine.pause(performance.now());
   stopActivity(state);
   redraw();
@@ -303,9 +330,9 @@ resetDialog.addEventListener('close', () => {
   routine.stop();
   fight.stop();
   closePanel();
-  trainingGoal = undefined;
+  education = undefined;
   state = { ...newWorld(village), devUnlockQol: state.devUnlockQol };
-  tab = 'village';
+  tab = 'build';
   redraw();
 });
 if (devBuild) {

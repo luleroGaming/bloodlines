@@ -4,7 +4,8 @@ import { stages, projectTitle } from '../../dist/content/names.js';
 import { attackMs, monthMs } from '../../dist/content/village.js';
 import { newWorld, levels, attributeLevel, beginLife, stopActivity } from '../../dist/src/game/state.js';
 import { advance } from '../../dist/src/game/simulation.js';
-import { start, equip, setDefault, togglePin } from '../../dist/src/game/commands.js';
+import { start, equip, setDefault } from '../../dist/src/game/commands.js';
+import { addToPlan } from '../../dist/src/game/plan.js';
 import { encounter, attack } from '../../dist/src/game/combat.js';
 import { actionOptions } from '../../dist/src/game/targets.js';
 import { isProject, availableModes } from '../../dist/src/game/eligibility.js';
@@ -134,8 +135,7 @@ export function player(d, strategy, seed, detail) {
   }
   function pin(id) {
     const mode = modeFor(id);
-    togglePin(d, s, id, mode);
-    assert.equal(s.pinned, id);
+    assert(addToPlan(d, s, { id, mode }));
     commands++;
     mark('Pin', id, projectTitle(d.activities[id], level(id) + 1));
   }

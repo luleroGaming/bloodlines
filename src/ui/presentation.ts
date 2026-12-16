@@ -100,14 +100,14 @@ export function actionIcon(id: string) {
   const { output, group } = village.activities[id];
   return output ? materialIcons[output] : activityIcons[group];
 }
-export function addButtonIcon(button: HTMLButtonElement, icon: string, status?: 'Selected' | 'Locked') {
+export function addButtonIcon(button: HTMLButtonElement, icon: string, status?: 'Planned' | 'Locked') {
   const label = element('span', button.textContent ?? '', 'activity-label');
   const symbol = element('span', icon, 'activity-icon');
   symbol.setAttribute('aria-hidden', 'true');
   button.replaceChildren(symbol, label);
   button.classList.add('icon-action');
   if (status) {
-    const marker = element('span', status === 'Selected' ? '✓' : '🔒', 'activity-marker');
+    const marker = element('span', status === 'Planned' ? '✓' : '🔒', 'activity-marker');
     marker.setAttribute('aria-hidden', 'true');
     button.setAttribute('aria-description', status);
     button.append(marker);

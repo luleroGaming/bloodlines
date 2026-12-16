@@ -5,8 +5,8 @@
 1. [Village](../content/village.ts) assembles the playable definition. [Activity definitions](../content/activities/) own rewards, requirements, available methods and costs. [Progression](../content/progression.ts) owns the shared balance values.
 2. [Eligibility](../src/game/eligibility.ts) distinguishes discovery, availability by method and unmet requirements. [Targets](../src/game/targets.ts) defines available training and repeat goals, validates them and estimates time to a level. The footer, start command and save reader share these rules.
 3. [Production](../src/game/production.ts) evaluates a profile with the current hero and crew, converts costs to monthly rates and asks [the flow solver](../src/game/flows.ts) how to divide time between the main activity and its supports. The solver requests only the supports it needs. Production identifies a missing source and offers an eligible alternative. Recovery can use basic rest if the chosen source depends on work that injury blocks.
-4. [Planning](../src/game/planning.ts) combines visibility with production quotes for the lists, details and progress bar. Its one-step preparation comparison projects XP and new workers, then quotes the remaining project at the resulting rates. The [training planner](../src/game/training-plan.ts) forecasts one pinned goal on copies of the game state. It uses simulation progress and level gains with the current town held steady and compares against the estimated lifespan. The browser starts each selected drill through the normal command and checks again after it completes.
-5. [Commands](../src/game/commands.ts) start work, select projects, change defaults and equip gear. Selecting a project leaves the current routine running. The saved selection can include a repeat target. [Simulation](../src/game/simulation.ts) advances to the next event, awards progress, then recalculates rates. [Town](../src/game/town.ts) handles monthly population changes, resident arrivals and guild approval. [Combat](../src/game/combat.ts) resolves turn events and hands recovery to the simulation.
+4. [Planning](../src/game/planning.ts) supplies activity queries for lists, details, and the progress bar. [Plan](../src/game/plan.ts) owns the ordered projects, methods, and repeat targets. [Plan forecasts](../src/game/plan-forecast.ts) replay the work on a copy of the state with an expected lifespan and fixed population. The same forecast supports individual Prep comparisons and the whole Training phase. The save reader translates older single selections.
+5. [Commands](../src/game/commands.ts) start work, change defaults, and equip gear. Editing the plan leaves the current routine running. [Simulation](../src/game/simulation.ts) advances events and removes completed orders. [Town](../src/game/town.ts) handles demographics and guild approval. [Combat](../src/game/combat.ts) resolves turns and hands recovery to the simulation.
 6. [State](../src/game/state.ts) creates the world, handles succession and exposes state queries. [Model](../src/game/model.ts) defines content and snapshot types. [Shared names](../content/names.ts) keep requirement messages, buttons and logs consistent.
 
 ## Browser and storage
@@ -18,7 +18,9 @@
 | `hud.ts` | Render age, activity, notices and real-time countdowns |
 | `panel.ts` | Manage the inspected activity, chosen method, target editor and action buttons |
 | `activity-details.ts` | Render estimates, time split, and XP from a game quote |
-| `project-preview.ts` | Display the cost of training or recruiting before a project |
+| `project-preview.ts` | Compare an individual drill or hire with the plan |
+| `plan-view.ts` | Render Training, forecast outcomes, and the ordered project list |
+| `education-cache.ts` | Reuse the last full forecast during work and between unchanged idle views |
 | `info.ts` | Render Hero, Logs, Glossary and inheritance |
 | `outcomes.ts` | Render combat, death and guild screens and delegate commands to the browser controller |
 | `presentation.ts` | Format durations, titles and time shares, and build accessible icons and common controls |

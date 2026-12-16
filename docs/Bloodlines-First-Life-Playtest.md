@@ -21,27 +21,27 @@ The browser-free [guild tests](../tests/guild-routes.test.mjs) also isolate prep
 
 ## Decisions and consequences
 
-- **Compare a plan.** Select Home I, reload, inspect Lift and compare both Helper methods. The combined duration includes preparation and remaining work. The bold signed change compares it with starting now. A level gained while building can beat a current-rate quote. Scout Spring directly, then use the selected Home I row to return to the build. Selection survives succession and clears on completion.
+- **Compare a plan.** Add Home I and Workshop I. Inspect Lift and both Helper methods in Prep, then compare the whole Training phase in Plan. Scout Spring directly and return through Plan. Check that the queue survives reload and succession.
 - **Recruit.** Payment and persuasion keep separate partial progress. Check the fee, required Charisma, time and XP. Pay and persuade the same worker in separate worlds. Both yield the same raw labor. The job funding a payment can also train the hero. All crew help on every construction project this life, including the guild. They still need supplies. Each can join once per life.
-- **Change support.** In Actions, tap a star. Its accessible label names the resource and the filled star marks the default. Check that the quote changes while paused and no work starts. With a Market and Herbalist but no local herbs, Clinic I should point to Buy herbs. Change the default and try again.
+- **Change support.** In Prep, tap a star. Its accessible label names the resource and the filled star marks the default. Check that the quote changes while paused and no work starts. With a Market and Herbalist but no local herbs, Clinic I should point to Buy herbs. Change the default and try again.
 - **Fight.** Spar can cause injury or knockout without death or XP. Check Flee after a long exchange. Lethal defeat ends the life. Winning against the boar enables hunting after recovery. Longer fights and injuries reduce its value. Healing must finish even when an inn depends on income temporarily unavailable during recovery.
-- **Die and inherit.** Next life keeps completed projects, discoveries, residents, incoming progress, mastery and the selected project. Half the remaining accumulated work on each unfinished building touched this life carries over. Untouched progress stays intact. Unfinished sites, workers, gear and hero XP reset. Confirm that these outcomes are understandable from the death screen.
+- **Die and inherit.** Next life keeps completed projects, discoveries, residents, incoming progress, mastery and the ordered plan. Half the remaining accumulated work on each unfinished building touched this life carries over. Untouched progress stays intact. Unfinished sites, workers, gear and hero XP reset. Confirm that these outcomes are understandable from the death screen.
 
 ## Screen checks
 
 Use the [UI guidelines](Bloodlines-UI-Guidelines.md) and compare before and after screenshots.
 
 1. Check 320×568, 360×740 and short landscape. The header, progress strip and tabs stay visible. Scroll the list with details open. If the panel replaces it, tapping the current tab restores the list. Keep the whole panel reachable without internal scrolling.
-2. Select a building or craft from its details and check that the panel closes, leaving the project controls below the clock. Open **Work breakdown** for time shares, attributes, and XP. Direct training stays open after +1. Changing tabs closes details and preserves the selected project and ongoing work.
-3. Tap +1 twice without reopening Lift. Check the duration for each next level. After 36 months of practice, open the target editor. Check the one-line comparison. With a pinned project, recruiting should use that project. Without one it offers a selector.
+2. Add a building or craft from details. Plan opens with Start next in the footer. Open **Work breakdown** for time shares, attributes, and XP. Direct +1 training leaves details open.
+3. Tap +1 twice without reopening Lift. Check the duration for each next level. After 36 months of practice, open the target editor. Check the one-line comparison. With a plan, recruiting compares against the plan. With an empty plan, it offers a building selector.
 4. Check the countdown at 1×, paused and 100×. Continuous work has no countdown. A notice temporarily replaces the running title. An idle completion stays visible. Check overdue lifespan, shortfall and changing number widths.
 5. Check Village Farm I and Village Housing I for +1 food and +1 housing. Plateau Farm I grants +10 food. Woodshed should name Home II. Check the guild's missing population in details.
-6. Finishing Home I clears the selected row and makes Home II available in Village. A selected repeat target keeps the row through the intermediate levels. Logs show Home I when it finishes. At the stage cap or after a one-off completion, close the unavailable activity.
+6. Finishing Home I removes its order and leaves the next order ready to start. A repeat target stays in the queue until its last level completes. If the first order is blocked, Start next shows the blocker and the player can reorder or remove it.
 7. At death, center “You're DEAD!” and Next life. List each finished project once at its final Roman level. Show all inheritance below the button, then the life log. The successor starts with an empty log.
 
-## Selected project and dev settings
+## Plan and dev settings
 
-Select Home I or an available craft. Use **Train** below the progress bar, then **Go** in the same row when ready. With **Loop training** off, Train runs one +1. With it on, Train rechecks after each level and stops when no drill improves the forecast. Actions highlights the recommended drill. The forecast includes skill gains during work and assumes current town and support choices. Check that choosing Workshop I during a build leaves the current work running until you press Go. Open the selected title to review its details or clear the selection. Reload restores the current drill paused.
+In Plan, check **Start now** against **Train first**. Look for an earlier finish or farther progress at expected death, and notice when training delays the first project. **Train** reassesses after each level until the phase is done. **Start next** remains manual. Watch the footer and queue while the clock ticks and while navigating between tabs. Reload restores the current drill paused.
 
 Open Settings and dismiss it by tapping outside or pressing Escape. In the dev build, toggle **Unlock all QoL** and check that a fresh drill gains a custom target. Turn it off again to restore the mastery requirements. The toggle preserves earned mastery and ordinary prerequisites.
 

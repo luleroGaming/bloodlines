@@ -2,12 +2,12 @@
 import { village as game } from '../../../content/village.js';
 import { newWorld, stopActivity, threshold, beginLife } from '../../../src/game/state.js';
 import { actionOptions, activityChoice } from '../../../src/game/targets.js';
-import { start } from '../../../src/game/commands.js';
+import { start, startReason } from '../../../src/game/commands.js';
 import { advance } from '../../../src/game/simulation.js';
 import { availableModes, visibleActivity } from '../../../src/game/eligibility.js';
 import { activeProgress } from '../../../src/game/planning.js';
 import { prepare, projectQueue } from './forecast.js';
-import { pinnedWork } from '../../../src/game/training-plan.js';
+import { quote } from '../../../src/game/production.js';
 
 const random = () => 0.25;
 export const speed = 6;
@@ -43,33 +43,28 @@ export class Session {
     this.paused = false;
     this.prior = null;
     this.guided = false;
-    this.next = [];
-    if (scene !== 'empty') {
-      s.pinned = 'home';
-      this.next = ['spring', 'farm.village'];
-    }
+    this.setPlan(scene === 'empty' ? [] : ['home', 'spring', 'farm.village']);
     if (scene === 'short' || scene === 'beyond') {
-      if (scene === 'short') this.next = [];
+      if (scene === 'short') this.setPlan(['home']);
       this.tab = 'Actions';
       this.inspect = 'train.dex';
     }
     if (scene === 'map') {
       this.tab = 'Explore';
       s.city.levels['farm.village'] = 1;
-      s.pinned = 'forest.deep';
-      this.next = ['workshop'];
+      this.setPlan(['forest.deep', 'workshop']);
     }
     if (scene === 'long') {
       s.city.levels.bench = 1;
       s.city.levels['housing.village'] = 11;
       s.city.levels['farm.village'] = 11;
       s.city.population = 21;
-      s.pinned = 'housing.village';
+      this.setPlan(['housing.village', ...this.next]);
     }
     this.refresh();
     if (scene === 'ready' || scene === 'long') {
       if (this.layout === 'C') this.tab = 'Plan';
-      else this.inspect = s.pinned;
+      else this.inspect = this.goal;
     }
     if (scene === 'queue') this.tab = 'Plan';
     if (scene === 'build' || scene === 'train') {
@@ -83,7 +78,10 @@ export class Session {
   }
 
   refresh() {
-    this.work = pinnedWork(game, this.state);
+    const order = this.state.plan?.[0];
+    this.work = order && !startReason(game, this.state, order)
+      ? { ...order, months: quote(game, this.state, order.id, order.mode).months }
+      : undefined;
     if (this.work) this.work.months = projectQueue(this.state, [this.goal]).months ?? this.work.months;
     const { baseline, drill } = prepare(this.state, this.plan);
     this.baseline = baseline;
@@ -96,7 +94,7 @@ export class Session {
     return modes[0] ?? Object.keys(game.activities[id].modes)[0];
   }
   get goal() {
-    return this.state.pinned;
+    return this.state.plan?.[0]?.id;
   }
   get running() {
     return !!this.state.active;
@@ -105,12 +103,15 @@ export class Session {
     return activeProgress(game, this.state);
   }
   get plan() {
-    return this.goal ? [this.goal, ...this.next] : [];
+    return (this.state.plan ?? []).map(({ id }) => id);
+  }
+
+  get next() {
+    return this.plan.slice(1);
   }
 
   setPlan(list) {
-    this.state.pinned = list[0];
-    this.next = list.slice(1);
+    this.state.plan = list.map((id) => ({ id, mode: this.mode(id) }));
     this.prior = null;
     this.refresh();
   }
@@ -168,7 +169,6 @@ export class Session {
   }
   tick(months) {
     if (!this.running || this.paused) return false;
-    const previous = this.goal;
     advance(game, this.state, months, random);
     if (this.running) return false;
     if (this.state.life.ended) {
@@ -176,8 +176,7 @@ export class Session {
       this.guided = false;
       this.inspect = null;
     }
-    if (previous && !this.goal) this.setPlan(this.next);
-    else this.refresh();
+    this.refresh();
     if (this.inspect && !visibleActivity(game, this.state, this.inspect)) this.inspect = null;
     if (this.guided && this.loop && this.drill) this.train();
     else this.guided = false;

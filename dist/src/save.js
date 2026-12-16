@@ -2,6 +2,7 @@ import { validGoal } from './game/targets.js';
 import { lifeVariation, startingAge } from '../content/progression.js';
 import { attributes, materials, saveVersion } from './game/model.js';
 import { isPinnable, isProject } from './game/eligibility.js';
+import { projectOrderValid } from './game/plan.js';
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
 const amount = (n) => Number.isFinite(n) && n >= 0;
 const dictionary = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -132,12 +133,24 @@ export function readVillageSave(text, def, devUnlockQol = false) {
         const snapshot = { version, city, life, support, active, notice };
         if (devUnlockQol)
             snapshot.devUnlockQol = true;
-        if (typeof pinned === 'string' && isPinnable(def.activities[pinned])) {
-            snapshot.pinned = pinned;
+        if (Array.isArray(state.plan)) {
+            const seen = new Set();
+            snapshot.plan = state.plan.flatMap((entry) => {
+                if (!projectOrderValid(def, entry) || seen.has(entry.id))
+                    return [];
+                seen.add(entry.id);
+                const { id, mode, repeat } = entry;
+                return [{ id, mode, repeat }];
+            });
+        }
+        else if (typeof pinned === 'string' && isPinnable(def.activities[pinned])) {
             const { pinnedRepeat } = state;
             const mode = Object.keys(def.activities[pinned].modes)[0];
-            if (pinnedRepeat !== undefined && validGoal(def, state, { id: pinned, mode, repeat: pinnedRepeat }))
-                snapshot.pinnedRepeat = pinnedRepeat;
+            snapshot.plan = [{
+                    id: pinned, mode,
+                    repeat: pinnedRepeat !== undefined && validGoal(def, state, { id: pinned, mode, repeat: pinnedRepeat })
+                        ? pinnedRepeat : undefined,
+                }];
         }
         return snapshot;
     }

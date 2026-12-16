@@ -505,10 +505,10 @@ export function mount(phone, session, menu) {
       const after = projectQueue(m.state, m.plan, choice);
       sheet.append(forecastLine(m.baseline, after));
     }
-    const split = renderDetails(sheet, m.state, id, mode, availableModes(game, m.state, id), plan);
+    const breakdown = renderDetails(sheet, m.state, id, mode, availableModes(game, m.state, id), plan);
     if (data.group === 'training' && plan.xp) {
       const months = monthsToTarget(m.state, m.drillChoice(id).target, plan.xp);
-      if (months) split.prepend(el('li', '+1 ≈ ' + duration(months), 'training-estimate'));
+      if (months) sheet.insertBefore(el('p', '+1 ≈ ' + duration(months), 'training-estimate'), breakdown ?? null);
     }
     return sheet;
   }

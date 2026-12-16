@@ -56,11 +56,11 @@ for (const [width, height] of [
     await page.getByText('Requires Home II.').waitFor();
     await tap('Close');
     await tap('Home I');
-    await tap('Select');
-    await tap('Actions');
+    await tap('Add to plan');
+    await tap('Prep');
     assert(await page.locator('footer').isHidden());
     await tap('Lift');
-    await page.locator('.comparison').getByText('Home I').waitFor();
+    await page.locator('.comparison').getByText('With training').waitFor();
     await page.getByText('+1 level ≈ 3 mo', { exact: true }).waitFor();
     await tap('+1 level');
     await page.getByText('+1 level ≈ 6 mo', { exact: true }).waitFor();
@@ -77,7 +77,7 @@ for (const [width, height] of [
     await page.reload();
     await page.getByRole('button', { name: 'Home I', exact: true }).waitFor();
     await tap('Home I');
-    await page.getByRole('button', { name: 'Clear', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'View plan', exact: true }).waitFor();
   });
 }
 
@@ -86,7 +86,7 @@ test('Settings dismiss and the dev toggle unlocks target controls', async (t) =>
   const settings = page.locator('.village-settings');
   const summary = settings.locator('summary');
   await summary.tap();
-  await tap('Actions');
+  await tap('Prep');
   assert.equal(await settings.getAttribute('open'), null);
   await summary.tap();
   await page.keyboard.press('Escape');
@@ -103,7 +103,7 @@ test('Settings dismiss and the dev toggle unlocks target controls', async (t) =>
   assert(await page.getByRole('button', { name: 'Target', exact: true }).isHidden());
 });
 
-test('Select, train and start the project from the same tab', async (t) => {
+test('Add, train and start from Plan without moving the controls', async (t) => {
   const state = newWorld(village);
   state.life.modifier = 1;
   const { page, tap } = await phone(t, 320, 568, state);
@@ -115,29 +115,26 @@ test('Select, train and start the project from the same tab', async (t) => {
   assert(await page.locator('.time-breakdown').isHidden());
   await page.getByText('Work breakdown', { exact: true }).tap();
   assert(await page.locator('.time-breakdown').isVisible());
-  await tap('Select');
+  await tap('Add to plan');
   assert(await page.locator('footer').isHidden());
-  const loop = page.getByRole('button', { name: 'Loop training', exact: true });
-  const play = page.getByRole('button', { name: 'Train for Home I', exact: true });
-  const controlPosition = await play.boundingBox();
-  assert.equal(await loop.getAttribute('aria-pressed'), 'true');
-  await loop.tap();
-  assert.equal(await loop.getAttribute('aria-pressed'), 'false');
-  await tap('Train for Home I');
-  await page.locator('#pause').waitFor({ state: 'hidden' });
-  assert.deepEqual(await play.boundingBox(), controlPosition);
-  await loop.tap();
+  const play = page.getByRole('button', { name: 'Train', exact: true });
+  const start = page.getByRole('button', { name: 'Start Home I', exact: true });
+  const controlPosition = await start.boundingBox();
+  await page.locator('.plan-forecast').getByText('Train first').waitFor();
+  await tap('Prep');
+  await tap('Plan');
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await tap('Train for Home I');
+  await tap('Train');
   await page.getByText('Training complete.').waitFor();
   assert(await play.isDisabled());
-  await tap('Go · Home I');
+  assert.deepEqual(await start.boundingBox(), controlPosition);
+  await tap('Start Home I');
   await page.locator('#active-title').getByText('Home I', { exact: true }).waitFor();
   assert.equal(
-    await page.getByRole('button', { name: 'Village', exact: true }).getAttribute('aria-current'),
+    await page.getByRole('button', { name: 'Plan', exact: true }).getAttribute('aria-current'),
     'true',
   );
-  assert(await page.getByRole('button', { name: 'Go · Home I', exact: true }).isDisabled());
+  assert(await page.getByRole('button', { name: 'Start Home I', exact: true }).isDisabled());
 });
 
 test('Target controls fit beside the project and advance to its next level', async (t) => {
@@ -157,9 +154,10 @@ test('Target controls fit beside the project and advance to its next level', asy
   assert.equal(new Set(buttons.map((b) => b.y)).size, 1);
   assert(buttons.every((b) => b.width >= 44 && b.height >= 44));
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await tap('Select target');
-  await tap('Go · Training ground I');
-  await page.locator('#pinned-work').waitFor({ state: 'hidden' });
+  await tap('Plan target');
+  await tap('Start Training ground I');
+  await page.locator('#plan-controls').waitFor({ state: 'hidden' });
+  await tap('Build');
   await tap('Training ground II');
   await page.locator('#action-title').getByText('Training ground II').waitFor();
 });
@@ -167,17 +165,17 @@ test('Target controls fit beside the project and advance to its next level', asy
 test('Changing the default keeps work paused and preserves partial work across reload', async (t) => {
   const { page, tap } = await phone(t, 360, 740);
   await tap('Home I');
-  await tap('Select');
-  await tap('Go · Home I');
+  await tap('Add to plan');
+  await tap('Start Home I');
   await page.waitForFunction(() => document.querySelector('#active-progress').value > 0);
   await tap('Pause');
   const progress = await page.locator('#active-progress').evaluate((bar) => bar.value);
-  await tap('Actions');
+  await tap('Prep');
   await tap('Set default gold · Farm work');
   assert(await page.getByRole('button', { name: 'Resume' }).isVisible());
   await page.reload();
   assert.equal(await page.locator('#active-progress').evaluate((bar) => bar.value), progress);
-  await tap('Actions');
+  await tap('Prep');
   assert.equal(
     await page
       .getByRole('button', { name: 'Default gold · Farm work', exact: true })
@@ -188,17 +186,20 @@ test('Changing the default keeps work paused and preserves partial work across r
   await page.waitForFunction((before) => document.querySelector('#active-progress').value > before, progress);
 });
 
-test('Recruiting compares the selected project, then follows the project row', async (t) => {
+test('Recruiting compares a building, then follows the plan', async (t) => {
   const { page, tap } = await phone(t, 320, 568);
+  await tap('Prep');
   await tap('Helper');
   await page.locator('.project-preview select').selectOption('workshop');
   await page.getByLabel('Recruit method').selectOption('F');
   assert.equal(await page.locator('.project-preview select').inputValue(), 'workshop');
   await tap('Close');
+  await tap('Build');
   await tap('Home I');
-  await tap('Select');
+  await tap('Add to plan');
+  await tap('Prep');
   await tap('Helper');
-  await page.locator('.comparison').getByText('Home I').waitFor();
+  await page.locator('.comparison').getByText('With hire').waitFor();
   assert.equal(await page.locator('.project-preview select').count(), 0);
   assert(await page.locator('.comparison').evaluate((row) => row.scrollWidth <= row.clientWidth));
 });
@@ -206,16 +207,17 @@ test('Recruiting compares the selected project, then follows the project row', a
 test('Spring is a direct scouting detour and the selected house stays ready', async (t) => {
   const { page, tap } = await phone(t, 320, 568);
   await tap('Home I');
-  await tap('Select');
-  await tap('Go · Home I');
+  await tap('Add to plan');
+  await tap('Start Home I');
   await page.waitForFunction(() => document.querySelector('#active-progress').value > 0);
   await tap('Explore');
   await tap('Spring');
-  assert(await page.getByRole('button', { name: 'Select', exact: true }).isHidden());
+  assert(await page.getByRole('button', { name: 'Add to plan', exact: true }).isHidden());
   await tap('Scout');
   await page.locator('#active-title').getByText('Spring', { exact: true }).waitFor();
-  assert(await page.getByRole('button', { name: 'Go · Home I', exact: true }).isEnabled());
-  await tap('Go · Home I');
+  await tap('Plan');
+  assert(await page.getByRole('button', { name: 'Start Home I', exact: true }).isEnabled());
+  await tap('Start Home I');
   await page.locator('#active-title').getByText('Home I', { exact: true }).waitFor();
   assert(await page.locator('#active-progress').evaluate((bar) => bar.value > 0));
 });
@@ -226,13 +228,14 @@ test('Select a craft, keep the same project controls, and clear the row when it 
   const { page, tap } = await phone(t, 360, 740, state);
   await page.locator('.village-settings summary').tap();
   await page.getByLabel('Speed ×100').check();
-  await tap('Actions');
+  await tap('Prep');
   const craft = village.activities.axe.title;
   await tap(craft);
-  await tap('Select');
-  assert(await page.locator('#pinned-title').getByText(craft, { exact: true }).isVisible());
-  await tap('Go · ' + craft);
-  await page.locator('#pinned-work').waitFor({ state: 'hidden' });
+  await tap('Add to plan');
+  assert(await page.locator('#plan-next').getByText(craft, { exact: true }).isVisible());
+  await tap('Start ' + craft);
+  await page.locator('#plan-controls').waitFor({ state: 'hidden' });
+  await tap('Prep');
   assert(await page.getByRole('button', { name: 'Equip ' + craft, exact: true }).isVisible());
 });
 
@@ -247,7 +250,32 @@ test('Flee and latest turn stay visible after a long fight', async (t) => {
   assert(y >= 0 && y + height < 568);
   assert.equal(await page.locator('.combat-log li').first().innerText(), state.life.combat.events.at(-1));
   await tap('Flee');
-  await page.getByRole('button', { name: 'Village', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Build', exact: true }).waitFor();
+});
+
+test('A blocked plan order can be reordered without shifting the footer or the row controls', async (t) => {
+  const state = newWorld(village);
+  state.plan = [{ id: 'woodshed', mode: 'P' }, { id: 'home', mode: 'P' }];
+  const { page, tap } = await phone(t, 320, 568, state);
+  assert.deepEqual(await page.locator('#tabs button').allTextContents(), ['Build', 'Explore', 'Prep', 'Plan', 'Info']);
+  await tap('Plan');
+  const footer = page.locator('#plan-start');
+  const start = await footer.boundingBox();
+  assert(await footer.isDisabled());
+  const rowButtons = () => page.locator('.plan-row').first().getByRole('button').evaluateAll(
+    (buttons) => buttons.map((button) => {
+      const { x, width } = button.getBoundingClientRect();
+      return { x, width };
+    }),
+  );
+  const columns = await rowButtons();
+  const up = page.getByRole('button', { name: 'Move Home I up' });
+  await up.focus();
+  await up.press('Enter');
+  assert(await footer.isEnabled());
+  assert.deepEqual(await footer.boundingBox(), start);
+  assert.deepEqual(await rowButtons(), columns);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Home I');
 });
 
 test('Progression report filters and timing fit a small phone', async (t) => {
@@ -277,10 +305,10 @@ test('Progression report filters and timing fit a small phone', async (t) => {
 
 test('Short landscape keeps the target field, pin comparison, header and tabs reachable', async (t) => {
   const state = newWorld(village);
-  state.pinned = 'home';
+  state.plan = [{ id: 'home', mode: 'P' }];
   state.city.mastery['train.str'] = 40;
   const { page, tap } = await phone(t, 568, 320, state);
-  await tap('Actions');
+  await tap('Prep');
   await tap('Lift');
   await tap('Target');
   await page.getByLabel('Target level').fill('5');
@@ -305,7 +333,7 @@ test('Short landscape keeps the target field, pin comparison, header and tabs re
   }
   await tap('Start to target');
   assert(await page.locator('footer').isVisible());
-  await tap('Village');
+  await tap('Build');
   assert(await page.locator('footer').isHidden());
   assert(await page.getByRole('button', { name: 'Pause' }).isVisible());
 });

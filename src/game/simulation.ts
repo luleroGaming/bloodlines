@@ -13,7 +13,8 @@ import {
 import { refreshGuild, demographicTick } from './town.js';
 import { isProject } from './eligibility.js';
 import { progressSlot, quote, recoveryPlan } from './production.js';
-import { clearProject, startReason } from './commands.js';
+import { startReason } from './commands.js';
+import { removeFromPlan } from './plan.js';
 import { projectTitle } from '../../content/names.js';
 import { attributes } from './model.js';
 import type { Mode, Definition, Choice, State } from './model.js';
@@ -35,8 +36,8 @@ function complete(def: Definition, state: State, choice: Choice) {
     delete (a.progress === 'city' ? state.city.progress : state.life.progress)[id];
     state.life.touched = state.life.touched.filter((key) => key !== id);
   }
-  if (state.pinned === id && (state.pinnedRepeat == null || levels(state, id) >= state.pinnedRepeat))
-    clearProject(state);
+  const entry = state.plan?.find((order) => order.id === id);
+  if (entry && (entry.repeat == null || levels(state, id) >= entry.repeat)) removeFromPlan(state, id);
   if (a.opensTier) state.city.tier = Math.max(state.city.tier, a.opensTier);
   if (a.guild) state.city.finished = true;
   state.active = null;

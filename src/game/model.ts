@@ -80,6 +80,7 @@ export type Choice = {
   target?: { attribute: Attribute; level: number };
   repeat?: number;
 };
+export type ProjectOrder = Pick<Choice, 'id' | 'mode' | 'repeat'>;
 export type Fighter = { hp: number; max: number; damage: number; accuracy: number; armor: number };
 export type Combat = {
   id: string;
@@ -122,8 +123,7 @@ export type State = {
     guildAllowed: boolean;
     finished: boolean;
   };
-  pinned?: string;
-  pinnedRepeat?: number;
+  plan?: ProjectOrder[];
   devUnlockQol?: boolean;
   life: Life;
   support: Partial<Record<Material, string>>;

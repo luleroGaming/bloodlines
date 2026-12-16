@@ -97,7 +97,7 @@ export function renderHistory(screen: HTMLElement, state: State) {
         .filter(([id, n]) => n > 0 && !unlocks.includes(id) && village.residents[id])
         .map(([id, n]) => village.residents[id].title + ' · ' + duration(n)),
     );
-    if (state.pinned) text(inheritance, 'Selected · ' + actionLabel(village, state, state.pinned));
+    if (state.plan?.length) text(inheritance, 'Plan · ' + state.plan.map(({ id }) => actionLabel(village, state, id)).join(' → '));
   }
   const practice = Object.entries(state.city.mastery).filter(([id, n]) => village.activities[id] && n > 0);
   if (ended)
@@ -159,7 +159,7 @@ export function renderGlossary(screen: HTMLElement) {
     'Resources',
     materials.map((id) => materialIcons[id] + ' ' + materialNames[id]),
   );
-  key('Markers', ['★ Default', '☆ Set default', '✓ Selected', '🔒 Locked']);
+  key('Markers', ['★ Default', '☆ Set default', '✓ Planned', '🔒 Locked']);
   text(screen, 'Uses · Stats that improve speed or output.');
   screen.append(element('h3', 'Project estimate'));
   text(screen, '🏋️ + 🔨 · Train, then build. Total includes both.');

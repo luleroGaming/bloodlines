@@ -3,7 +3,8 @@ import { activityChoice, actionOptions, monthsToTarget } from '../dist/src/game/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance } from '../dist/src/game/simulation.js';
-import { start, togglePin } from '../dist/src/game/commands.js';
+import { start } from '../dist/src/game/commands.js';
+import { addToPlan } from '../dist/src/game/plan.js';
 import { activeProgress, activityDetails } from '../dist/src/game/planning.js';
 import { lifeEstimate, lifespanBreakdown, newWorld, threshold } from '../dist/src/game/state.js';
 
@@ -28,16 +29,12 @@ test('Training commands and progress agree on the next level without a browser',
   assert.equal(estimate(), 6);
 });
 
-test('Project details and pin commands enforce the same restrictions', () => {
+test('The project plan rejects direct activities and blocked orders', () => {
   const s = fresh();
-  for (const id of ['train.str', 'woodshed', 'home']) {
-    const allowed = id === 'home';
-    assert.equal(activityDetails(d, s, id, 'P').canPin, allowed);
-    togglePin(d, s, id, 'P');
-    assert.equal(s.pinned, allowed ? id : undefined);
-  }
-  togglePin(d, s, 'home', 'P');
-  assert.equal(s.pinned, undefined);
+  assert(!addToPlan(d, s, { id: 'train.str', mode: 'P' }));
+  assert(!addToPlan(d, s, { id: 'woodshed', mode: 'P' }));
+  assert(addToPlan(d, s, { id: 'home', mode: 'P' }));
+  assert.deepEqual(s.plan.map(({ id }) => id), ['home']);
 });
 
 test('Target and repeat rules agree with available controls', () => {

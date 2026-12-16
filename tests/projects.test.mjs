@@ -4,32 +4,11 @@ import { newWorld, beginLife, finishLife } from '../dist/src/game/state.js';
 import { advance } from '../dist/src/game/simulation.js';
 import { start } from '../dist/src/game/commands.js';
 import { progressOf, workerOutput, quote } from '../dist/src/game/production.js';
-import { projectComparison, viewActions } from '../dist/src/game/planning.js';
+import { viewActions } from '../dist/src/game/planning.js';
 import { village } from '../dist/content/village.js';
 import { readVillageSave } from '../dist/src/save.js';
 
 const close = (a, b) => assert(Math.abs(a - b) < 1e-8, String(a) + ' != ' + b);
-test('Pinned comparisons use remaining work and include preparation without changing the hero', () => {
-  const s = newWorld(village, () => 0.25);
-  s.pinned = 'home';
-  s.city.progress.home = 50;
-  s.life.xp.STR = 10;
-  const before = JSON.stringify(s);
-  const prep = { id: 'train.str', mode: 'P', target: { attribute: 'STR', level: 2 } };
-  const result = projectComparison(village, s, s.pinned, prep);
-  close(result.now, quote(village, s, 'home').months);
-  close(result.preparation, 10 / quote(village, s, 'train.str').xp.STR);
-  assert(result.saved > 0);
-  const recruit = projectComparison(village, s, s.pinned, { id: 'recruit.helper', mode: 'P' });
-  close(recruit.preparation, quote(village, s, 'recruit.helper', 'P').months);
-  assert(recruit.after < result.now);
-  assert.equal(JSON.stringify(s), before);
-  assert(start(village, s, 'train.str'));
-  advance(village, s, result.preparation, () => 0.25);
-  close(result.after, quote(village, s, 'home').months);
-  close(result.saved, result.now - result.after - result.preparation);
-});
-
 test('Payment and persuasion recruit the same Helper but train different skills', () => {
   const hire = (mode) => {
     const s = newWorld(village, () => 0.25);
@@ -44,26 +23,6 @@ test('Payment and persuasion recruit the same Helper but train different skills'
   assert(paid.life.xp.STR > persuaded.life.xp.STR);
   assert(persuaded.life.xp.CHA > paid.life.xp.CHA);
   assert(quote(village, paid, 'home').months < quote(village, persuaded, 'home').months);
-});
-
-test('A pinned site survives reload and succession and clears on completion', () => {
-  const s = newWorld(village, () => 0.25);
-  s.pinned = 'spring.site';
-  const loaded = readVillageSave(JSON.stringify(s), village);
-  finishLife(loaded);
-  assert(beginLife(village, loaded, () => 0.25));
-  assert.equal(loaded.pinned, 'spring.site');
-  const comparison = projectComparison(village, loaded, loaded.pinned, {
-    id: 'train.run',
-    mode: 'P',
-    target: { attribute: 'END', level: 2 },
-  });
-  assert(comparison.after < comparison.now && comparison.saved < 0);
-  assert(start(village, loaded, loaded.pinned, 'E'));
-  advance(village, loaded, 30, () => 0.25);
-  assert.equal(loaded.pinned, undefined);
-  s.pinned = 'train.str';
-  assert.equal(readVillageSave(JSON.stringify(s), village).pinned, undefined);
 });
 
 test('Requirement messages follow content names, levels and every unmet prerequisite', () => {

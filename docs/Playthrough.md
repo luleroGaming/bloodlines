@@ -48,6 +48,6 @@ The two automated test routes verify that the guild is reachable. They use deter
 ## What to review afterward
 
 1. Read the [first-life acceptance checks](Bloodlines-First-Life-Playtest.md) and mark where the experience differed.
-2. Read [recruitment](../content/activities/recruitment.ts) for worker costs and [work](../content/activities/work.ts) for the jobs that pay them. Follow a hire through [production quotes](../src/game/production.ts) and `projectComparison` in [planning](../src/game/planning.ts).
+2. Read [recruitment](../content/activities/recruitment.ts) for worker costs and [work](../content/activities/work.ts) for the jobs that pay them. Follow a hire through [production quotes](../src/game/production.ts) and the [plan forecast](../src/game/plan-forecast.ts).
 3. Compare [resident requirements](../content/village.ts) with the [monthly population update](../src/game/town.ts). For combat, start with the [encounter tests](../tests/combat.test.mjs).
 4. Read the [guild routes](../tests/guild-routes.test.mjs) last. They reveal the milestone order.
